@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Professor Portal - HackIIIT 26</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <nav class="sidebar">
+        <div class="logo">EDU-CODE</div>
+        <ul class="nav-links">
+            <li class="nav-item active">
+                <span>Dashboard</span>
+            </li>
+            <li class="nav-item">
+                <span>My Assignments</span>
+            </li>
+            <li class="nav-item">
+                <span>Student Analytics</span>
+            </li>
+            <li class="nav-item">
+                <span>Settings</span>
+            </li>
+        </ul>
+        <button class="logout-btn" onclick="logout()">Logout</button>
+    </nav>
+
+    <main class="main-content">
+        <header>
+            <h1>Create New Assignment</h1>
+            <div class="header-actions">
+                <button class="btn btn-outline" id="save-draft-btn">Save Draft</button>
+                <button class="btn btn-primary" id="publish-btn">Publish Assignment</button>
+            </div>
+        </header>
+
+        <div class="blueprint-container">
+            <!-- Step Navigation -->
+            <div class="steps-list" id="steps-list">
+                <div class="step-item active" data-step="1">
+                    <div class="step-title">1. Environment & Readiness</div>
+                    <div class="step-desc">Setup basics, rules & constraints</div>
+                </div>
+                <div class="step-item" data-step="2">
+                    <div class="step-title">2. Design & Strategy</div>
+                    <div class="step-desc">Review and Edit Generated Tasks</div>
+                </div>
+            </div>
+
+            <!-- Step Content -->
+            <div class="step-content-area">
+
+                <!-- Step 1: Environment -->
+                <div class="step-content active" id="content-1">
+                    <h2 class="section-title">Environment & Prerequisite Readiness</h2>
+                    <div class="form-group">
+                        <label>Assignment Title</label>
+                        <input type="text" id="assign-title" placeholder="e.g., Implementing a Search Engine">
+                    </div>
+
+                    <!-- File Upload Section -->
+                    <div class="form-group"
+                        style="border: 1px dashed var(--glass-border); padding: 20px; border-radius: 12px; text-align: center; margin-bottom: 20px;">
+                        <p style="margin-bottom: 10px; color: #aaa;">Auto-fill from PDF / Text using Gemini 2.5</p>
+
+                        <div style="margin-bottom: 10px;">
+                            <input type="password" id="gemini-api-key"
+                                placeholder="Enter Gemini API Key (Optional if .env set)"
+                                style="width: 80%; padding: 8px; border-radius: 6px; border: 1px solid var(--glass-border); background: rgba(0,0,0,0.3); color: white;">
+                        </div>
+
+                        <input type="file" id="pdf-upload" accept=".pdf,.txt" style="display: none;">
+                        <button class="btn btn-outline" onclick="document.getElementById('pdf-upload').click()">📂
+                            Upload Assignment File</button>
+                        <p id="upload-status" style="margin-top: 10px; font-size: 12px; color: var(--accent-color);">
+                        </p>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Description & Context</label>
+                        <textarea id="assign-desc" rows="4" placeholder="Describe the problem context..."></textarea>
+                    </div>
+
+                    <h3 style="margin: 15px 0; color: var(--primary-color);">Constraints & Rules</h3>
+                    <div class="toggle-group">
+                        <span class="toggle-label">Disable Copy/Paste</span>
+                        <label class="switch">
+                            <input type="checkbox" id="no-copy-paste">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <div class="toggle-group">
+                        <span class="toggle-label">Disable Text Selection</span>
+                        <label class="switch">
+                            <input type="checkbox" id="no-selection">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <div class="toggle-group">
+                        <span class="toggle-label">Allow "Pause" (Save & Resume)</span>
+                        <label class="switch">
+                            <input type="checkbox" id="allow-pause" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Step 2: Design & Tasks -->
+                <div class="step-content" id="content-2">
+                    <h2 class="section-title">Design & Strategy (Questions & Tasks)</h2>
+                    <p style="color: #aaa; margin-bottom: 20px;">Review the stages and tasks extracted from the
+                        document. Add or edit as needed.</p>
+
+                    <div id="design-questions"></div>
+
+                    <div style="margin-top: 20px; border-top: 1px solid var(--glass-border); padding-top: 20px;">
+                        <button class="add-btn" onclick="addQuestion('open-ended', '', 'Manual Stage')">+ Add Manual
+                            Question</button>
+                    </div>
+                </div>
+
+                <div class="actions-footer">
+                    <button class="btn btn-outline" onclick="prevStep()" id="prev-btn">Previous</button>
+                    <button class="btn btn-primary" onclick="nextStep()" id="next-btn">Next Step</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+
+</html>

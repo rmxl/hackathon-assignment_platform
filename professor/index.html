@@ -252,8 +252,10 @@
                     </select>
                 </div>
                 <div class="form-group">
-                    <label>Description</label>
-                    <textarea id="edit-task-desc" rows="6" placeholder="Enter task description"></textarea>
+                    <label>Description <span style="color: var(--text-muted); font-size: 0.85rem;">(Full editing enabled - expand as needed)</span></label>
+                    <textarea id="edit-task-desc" rows="8" placeholder="Enter task description here...
+
+You can write multiple lines and the text area will expand as you type." tabindex="0" autocomplete="off" spellcheck="true"></textarea>
                 </div>
                 <div class="form-group">
                     <label>Marks</label>
@@ -265,6 +267,34 @@
                     AI</button>
                 <button class="btn btn-outline" onclick="closeEditModal()">Cancel</button>
                 <button class="btn btn-primary" onclick="saveTaskEdit()">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Prompt Modal -->
+    <div class="modal" id="ai-prompt-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>✨ AI Task Generator</h3>
+                <button class="modal-close" onclick="closeAIPromptModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Describe what you want the AI to generate</label>
+                    <textarea id="ai-prompt-input" rows="8" 
+                        placeholder="Example: Create a coding task about binary search trees that tests student's understanding of tree traversal algorithms. It should be moderately difficult and worth 15 marks."
+                        tabindex="0" autocomplete="off" spellcheck="true"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Additional Context (optional)</label>
+                    <input type="text" id="ai-context-input" 
+                        placeholder="e.g., Focus on recursion, time complexity"
+                        autocomplete="off">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="closeAIPromptModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="generateWithAI()">🚀 Generate</button>
             </div>
         </div>
     </div>

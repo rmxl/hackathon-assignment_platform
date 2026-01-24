@@ -51,14 +51,15 @@
 
 /* Substage Cards */
 .substage-card {
-    background: rgba(255, 255, 255, 0.05);
+    background: linear-gradient(135deg, rgba(255, 107, 53, 0.08), rgba(255, 78, 136, 0.08));
     border: 1px solid var(--glass-border);
-    border-radius: 10px;
-    padding: 18px;
-    transition: all 0.3s;
+    border-radius: 12px;
+    padding: 20px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     cursor: pointer;
     position: relative;
-    overflow: hidden;
+    overflow: visible;
+    backdrop-filter: blur(10px);
 }
 
 .substage-card::before {
@@ -68,15 +69,17 @@
     top: 0;
     bottom: 0;
     width: 4px;
-    background: linear-gradient(180deg, #4ecdc4, #44a08d);
+    background: linear-gradient(180deg, var(--primary-color), var(--accent-color));
     opacity: 0;
     transition: opacity 0.3s;
+    border-radius: 12px 0 0 12px;
 }
 
 .substage-card:hover {
-    background: rgba(255, 255, 255, 0.08);
-    transform: translateX(5px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    background: linear-gradient(135deg, rgba(255, 107, 53, 0.15), rgba(255, 78, 136, 0.15));
+    transform: translateX(8px) translateY(-2px);
+    box-shadow: 0 8px 24px rgba(255, 107, 53, 0.3);
+    border-color: var(--primary-color);
 }
 
 .substage-card:hover::before {
@@ -136,10 +139,9 @@
 
 .substage-body-prof p {
     margin: 0;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    line-height: 1.6;
 }
 
 /* Substage Footer */
@@ -225,7 +227,7 @@
     background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
     color: white;
     border-color: transparent;
-    box-shadow: 0 4px 12px rgba(255, 158, 117, 0.3);
+    box-shadow: 0 4px 15px rgba(255, 107, 53, 0.5);
 }
 
 /* Empty Stage State */
@@ -251,13 +253,13 @@
 .add-task-btn {
     width: 100%;
     padding: 15px;
-    background: rgba(78, 204, 196, 0.1);
-    border: 2px dashed #4ecdc4;
-    border-radius: 10px;
-    color: #4ecdc4;
+    background: rgba(111, 207, 151, 0.15);
+    border: 2px dashed var(--success-color);
+    border-radius: 12px;
+    color: var(--success-color);
     font-weight: 600;
     cursor: pointer;
-    transition: all 0.3s;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -266,9 +268,9 @@
 
 .add-stage-btn:hover,
 .add-task-btn:hover {
-    background: rgba(78, 204, 196, 0.2);
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(78, 204, 196, 0.3);
+    background: rgba(111, 207, 151, 0.25);
+    transform: translateY(-3px);
+    box-shadow: 0 6px 20px rgba(111, 207, 151, 0.4);
 }
 
 .add-stage-btn::before,

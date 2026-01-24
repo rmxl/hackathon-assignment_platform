@@ -1,12 +1,16 @@
 :root {
-    --bg-color: #2d1b4e;
-    --sidebar-bg: rgba(45, 27, 78, 0.6);
-    --content-bg: rgba(255, 175, 133, 0.05);
-    --primary-color: #ff9e75;
-    --accent-color: #ff5252;
+    --bg-color: #1a0f2e;
+    --sidebar-bg: rgba(45, 27, 78, 0.7);
+    --content-bg: rgba(255, 175, 133, 0.08);
+    --primary-color: #ff6b35;
+    --primary-hover: #ff8555;
+    --accent-color: #ff4e88;
+    --secondary-color: #ffa500;
     --text-color: #fff0eb;
-    --text-muted: #d4b8b8;
-    --glass-border: rgba(255, 175, 133, 0.15);
+    --text-muted: #f4c8d8;
+    --glass-border: rgba(255, 107, 53, 0.2);
+    --success-color: #6fcf97;
+    --shadow-glow: 0 0 20px rgba(255, 107, 53, 0.4);
 }
 
 * {
@@ -24,7 +28,8 @@ body {
     height: 100vh;
     display: flex;
     overflow: hidden;
-    background-image: linear-gradient(to bottom right, #2d1b4e, #53335e, #a4505f);
+    background-image: linear-gradient(135deg, #1a0f2e 0%, #4a1942 40%, #ff6b35 100%);
+    background-attachment: fixed;
 }
 
 /* Sidebar Collapse Styles */
@@ -156,7 +161,10 @@ body {
     flex: 1;
     padding: 30px;
     overflow-y: auto;
+    overflow-x: hidden;
     position: relative;
+    height: 100vh;
+    background: linear-gradient(180deg, rgba(255, 107, 53, 0.05), transparent 30%);
 }
 
 .view-section {
@@ -279,10 +287,10 @@ header p {
     left: 0;
     top: 0;
     height: 100%;
-    background: linear-gradient(90deg, #4ecdc4, #44a08d);
+    background: linear-gradient(90deg, #ff6b35, #ff4e88, #ffa500);
     border-radius: 20px;
     transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-    box-shadow: 0 0 15px rgba(78, 204, 196, 0.5);
+    box-shadow: 0 0 20px rgba(255, 107, 53, 0.7);
 }
 
 .progress-bar::after {
@@ -356,14 +364,15 @@ header p {
 }
 
 .step-item.active .step-number {
-    background: var(--primary-color);
+    background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
     color: white;
-    box-shadow: 0 0 15px rgba(255, 158, 117, 0.5);
+    box-shadow: 0 0 20px rgba(255, 107, 53, 0.7);
 }
 
 .step-item.completed .step-number {
-    background: #44a08d;
+    background: var(--success-color);
     color: white;
+    box-shadow: 0 4px 12px rgba(111, 207, 151, 0.4);
 }
 
 .step-label {
@@ -418,6 +427,8 @@ header p {
     color: var(--text-color);
     font-size: 1rem;
     transition: all 0.3s;
+    caret-color: var(--primary-color);
+    cursor: text;
 }
 
 .form-group input[type="text"]:focus,
@@ -427,12 +438,40 @@ header p {
 .form-group textarea:focus {
     outline: none;
     border-color: var(--primary-color);
-    box-shadow: 0 0 0 3px rgba(255, 158, 117, 0.1);
+    background: rgba(255, 107, 53, 0.08);
+    box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.15);
 }
 
 .form-group textarea {
-    resize: vertical;
-    min-height: 100px;
+    resize: vertical !important;
+    min-height: 100px !important;
+    font-family: 'Inter', sans-serif !important;
+    line-height: 1.6 !important;
+    cursor: text !important;
+    caret-color: var(--primary-color) !important;
+    user-select: text !important;
+    -webkit-user-select: text !important;
+    -moz-user-select: text !important;
+    pointer-events: auto !important;
+    -webkit-user-modify: read-write !important;
+    -moz-user-modify: read-write !important;
+}
+
+#edit-task-desc,
+#ai-prompt-input {
+    background: rgba(255, 255, 255, 0.1) !important;
+    border: 2px solid var(--primary-color) !important;
+    color: white !important;
+    padding: 12px !important;
+    pointer-events: auto !important;
+    user-select: text !important;
+    -webkit-user-select: text !important;
+}
+
+.form-group textarea::placeholder {
+    color: var(--text-muted);
+    opacity: 0.6;
+    user-select: none;
 }
 
 .form-group select option {
@@ -491,15 +530,16 @@ button:not(.hamburger-btn):not(.modal-close):not(.btn-icon):not(.tab-btn) {
     background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
     color: white;
     border: none;
-    border-radius: 8px;
+    border-radius: 10px;
     font-weight: 600;
     cursor: pointer;
-    transition: all 0.3s ease;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 4px 12px rgba(255, 107, 53, 0.3);
 }
 
 .btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 15px rgba(255, 158, 117, 0.4);
+    transform: translateY(-3px);
+    box-shadow: 0 6px 20px rgba(255, 107, 53, 0.5);
 }
 
 .btn:disabled {
@@ -522,11 +562,12 @@ button:not(.hamburger-btn):not(.modal-close):not(.btn-icon):not(.tab-btn) {
     background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
     color: white;
     border: none;
+    box-shadow: 0 4px 15px rgba(255, 107, 53, 0.4);
 }
 
 .btn-primary:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 15px rgba(255, 158, 117, 0.4);
+    transform: translateY(-3px);
+    box-shadow: 0 6px 25px rgba(255, 107, 53, 0.6);
 }
 
 /* Actions Footer */
@@ -581,20 +622,21 @@ button:not(.hamburger-btn):not(.modal-close):not(.btn-icon):not(.tab-btn) {
 }
 
 .tab-btn.active {
-    background: var(--primary-color);
+    background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
     color: white;
     border-color: var(--primary-color);
-    box-shadow: 0 -2px 10px rgba(255, 158, 117, 0.3);
+    box-shadow: 0 -2px 15px rgba(255, 107, 53, 0.5);
 }
 
 .add-tab-btn {
-    background: rgba(78, 204, 196, 0.1);
-    border-color: #4ecdc4;
-    color: #4ecdc4;
+    background: rgba(111, 207, 151, 0.15);
+    border-color: var(--success-color);
+    color: var(--success-color);
 }
 
 .add-tab-btn:hover {
-    background: rgba(78, 204, 196, 0.2);
+    background: rgba(111, 207, 151, 0.25);
+    box-shadow: 0 4px 12px rgba(111, 207, 151, 0.3);
 }
 
 .tabs-content {
@@ -635,11 +677,12 @@ button:not(.hamburger-btn):not(.modal-close):not(.btn-icon):not(.tab-btn) {
     left: 0;
     width: 100%;
     height: 100%;
-    background: rgba(0, 0, 0, 0.7);
-    backdrop-filter: blur(5px);
+    background: rgba(26, 15, 46, 0.85);
+    backdrop-filter: blur(8px);
     z-index: 1000;
     justify-content: center;
     align-items: center;
+    animation: fadeIn 0.3s ease;
 }
 
 .modal.active {
@@ -647,15 +690,17 @@ button:not(.hamburger-btn):not(.modal-close):not(.btn-icon):not(.tab-btn) {
 }
 
 .modal-content {
-    background: var(--bg-color);
+    background: linear-gradient(135deg, rgba(45, 27, 78, 0.95), rgba(61, 37, 85, 0.95));
     padding: 0;
     border-radius: 15px;
     max-width: 600px;
     width: 90%;
     max-height: 90vh;
     overflow-y: auto;
-    border: 1px solid var(--glass-border);
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+    border: 2px solid var(--glass-border);
+    box-shadow: 0 20px 60px rgba(255, 107, 53, 0.3);
+    position: relative;
+    z-index: 1001;
 }
 
 .modal-header {
@@ -693,6 +738,15 @@ button:not(.hamburger-btn):not(.modal-close):not(.btn-icon):not(.tab-btn) {
 
 .modal-body {
     padding: 25px;
+    position: relative;
+    z-index: 1;
+}
+
+.modal-body input,
+.modal-body textarea,
+.modal-body select {
+    pointer-events: auto;
+    cursor: text;
 }
 
 .modal-footer {
@@ -1120,11 +1174,69 @@ button:not(.hamburger-btn):not(.modal-close):not(.btn-icon):not(.tab-btn) {
 }
 
 input:checked+.slider {
-    background: linear-gradient(135deg, #4ecdc4, #44a08d);
+    background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
 }
 
 input:checked+.slider:before {
     transform: translateX(24px);
+}
+
+/* Animations */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateX(400px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes slideOut {
+    from {
+        opacity: 1;
+        transform: translateX(0);
+    }
+    to {
+        opacity: 0;
+        transform: translateX(400px);
+    }
+}
+
+@keyframes spin {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Toast Notifications */
+.toast {
+    position: fixed;
+    top: 24px;
+    right: 24px;
+    padding: 16px 24px;
+    border-radius: 12px;
+    color: white;
+    font-weight: 600;
+    z-index: 10000;
+    min-width: 300px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
 }
 
 /* Section Titles */

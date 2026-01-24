@@ -94,18 +94,70 @@ window.addTaskToCurrentStage = addTaskToCurrentStage;
 window.openEditModal = openEditModal;
 window.deleteTask = deleteTask;
 window.fillWithAI = fillWithAI;
+window.closeAIPromptModal = closeAIPromptModal;
+window.generateWithAI = generateWithAI;
 window.saveTaskEdit = saveTaskEdit;
 window.closeEditModal = closeEditModal;
 window.nextStep = nextStep;
 window.prevStep = prevStep;
 
-// AI Helper
-async function fillWithAI() {
+// AI Helper - Open Prompt Modal
+function fillWithAI() {
+    if (!currentEditingCard) return;
+    
+    // Open the AI prompt modal
+    const modal = document.getElementById('ai-prompt-modal');
+    modal.classList.add('active');
+    
+    // Get input elements
+    const promptInput = document.getElementById('ai-prompt-input');
+    const contextInput = document.getElementById('ai-context-input');
+    
+    setTimeout(() => {
+        // Remove all attributes that might block input
+        promptInput.removeAttribute('disabled');
+        promptInput.removeAttribute('readonly');
+        promptInput.removeAttribute('contenteditable');
+        contextInput.removeAttribute('disabled');
+        contextInput.removeAttribute('readonly');
+        
+        // Ensure inputs are enabled FIRST
+        promptInput.disabled = false;
+        contextInput.disabled = false;
+        promptInput.readOnly = false;
+        contextInput.readOnly = false;
+        
+        // Clear previous input
+        promptInput.value = '';
+        promptInput.textContent = '';
+        promptInput.innerHTML = '';
+        contextInput.value = '';
+        
+        // Focus
+        promptInput.focus();
+        promptInput.click();
+    }, 100);
+}
+
+function closeAIPromptModal() {
+    const modal = document.getElementById('ai-prompt-modal');
+    modal.classList.remove('active');
+}
+
+async function generateWithAI() {
     if (!currentEditingCard) return;
 
-    const btn = document.querySelector('.modal-footer button:first-child');
+    const prompt = document.getElementById('ai-prompt-input').value.trim();
+    const context = document.getElementById('ai-context-input').value.trim();
+
+    if (!prompt) {
+        alert('Please enter a description of what you want to generate.');
+        return;
+    }
+
+    const btn = document.querySelector('#ai-prompt-modal .btn-primary');
     const originalText = btn.innerText;
-    btn.innerText = "Thinking...";
+    btn.innerHTML = '<span style="display: inline-block; animation: spin 1s linear infinite;">⏳</span> Generating...';
     btn.disabled = true;
 
     try {
@@ -114,14 +166,29 @@ async function fillWithAI() {
         const stageName = stages[currentEditingCard.stageIndex].name;
         const taskType = document.getElementById('edit-task-type').value;
 
-        const context = { title, description };
-        const suggestion = await ipcRenderer.invoke('suggest-task', context, stageName, taskType);
+        // Send custom prompt to AI
+        const aiContext = {
+            title,
+            description,
+            userPrompt: prompt,
+            additionalContext: context,
+            stageName,
+            taskType
+        };
+
+        const suggestion = await ipcRenderer.invoke('suggest-task', aiContext, stageName, taskType);
 
         if (suggestion) {
             document.getElementById('edit-task-name').value = suggestion.name || '';
             document.getElementById('edit-task-type').value = suggestion.type || taskType;
             document.getElementById('edit-task-desc').value = suggestion.value || '';
             document.getElementById('edit-task-marks').value = suggestion.marks || 0;
+            
+            // Close AI prompt modal
+            closeAIPromptModal();
+            
+            // Show success message
+            showToast('✨ Task generated successfully!', 'success');
         } else {
             alert("AI could not generate a suggestion.");
         }
@@ -129,9 +196,45 @@ async function fillWithAI() {
         console.error("AI Fill Error:", e);
         alert("Error connecting to AI: " + e.message);
     } finally {
-        btn.innerText = originalText;
+        btn.innerHTML = originalText;
         btn.disabled = false;
     }
+}
+
+// Toast notification helper
+function showToast(message, type = 'info') {
+    const toast = document.createElement('div');
+    toast.className = `toast toast-${type}`;
+    toast.style.cssText = `
+        position: fixed;
+        top: 24px;
+        right: 24px;
+        padding: 16px 24px;
+        border-radius: 12px;
+        color: white;
+        font-weight: 600;
+        z-index: 10000;
+        animation: slideIn 0.3s ease;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+        min-width: 300px;
+        backdrop-filter: blur(10px);
+    `;
+    
+    const colors = {
+        success: 'linear-gradient(135deg, #6fcf97, #2d9cdb)',
+        error: 'linear-gradient(135deg, #eb5757, #c92a2a)',
+        warning: 'linear-gradient(135deg, #f2c94c, #f2994a)',
+        info: 'linear-gradient(135deg, #ff6b35, #ff4e88)'
+    };
+    
+    toast.style.background = colors[type] || colors.info;
+    toast.textContent = message;
+    document.body.appendChild(toast);
+    
+    setTimeout(() => {
+        toast.style.animation = 'slideOut 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+    }, 3000);
 }
 
 // Dynamic Question Adding with Tabbed Interface
@@ -283,13 +386,43 @@ function openEditModal(stageIndex, subIndex) {
     const task = stages[stageIndex].substages[subIndex];
     currentEditingCard = { stageIndex, subIndex };
 
-    document.getElementById('edit-task-name').value = task.name || '';
-    document.getElementById('edit-task-type').value = task.type || 'open-ended';
-    document.getElementById('edit-task-desc').value = task.value || '';
-    document.getElementById('edit-task-marks').value = task.marks || 0;
+    const nameInput = document.getElementById('edit-task-name');
+    const typeSelect = document.getElementById('edit-task-type');
+    const descTextarea = document.getElementById('edit-task-desc');
+    const marksInput = document.getElementById('edit-task-marks');
 
     const modal = document.getElementById('edit-modal');
     modal.classList.add('active');
+
+    // Wait for modal to be fully visible before setting values
+    setTimeout(() => {
+        // Remove all attributes that might block input
+        descTextarea.removeAttribute('disabled');
+        descTextarea.removeAttribute('readonly');
+        descTextarea.removeAttribute('contenteditable');
+        
+        // Explicitly ensure all inputs are enabled BEFORE setting values
+        descTextarea.disabled = false;
+        descTextarea.readOnly = false;
+        nameInput.disabled = false;
+        nameInput.readOnly = false;
+        
+        // Now set values
+        nameInput.value = task.name || '';
+        typeSelect.value = task.type || 'open-ended';
+        marksInput.value = task.marks || 0;
+        
+        // Set textarea value using textContent to avoid any binding issues
+        descTextarea.value = '';
+        descTextarea.textContent = '';
+        descTextarea.innerHTML = '';
+        descTextarea.value = task.value || '';
+        
+        // Focus and position cursor at end
+        descTextarea.focus();
+        const len = descTextarea.value.length;
+        descTextarea.setSelectionRange(len, len);
+    }, 100);
 }
 
 function closeEditModal() {
@@ -324,6 +457,40 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const { ipcRenderer } = require('electron');
+    
+    // Prevent modal background click from closing when clicking inside modal content
+    const editModal = document.getElementById('edit-modal');
+    const aiPromptModal = document.getElementById('ai-prompt-modal');
+    
+    if (editModal) {
+        editModal.addEventListener('click', (e) => {
+            if (e.target === editModal) {
+                closeEditModal();
+            }
+        });
+        
+        const editModalContent = editModal.querySelector('.modal-content');
+        if (editModalContent) {
+            editModalContent.addEventListener('click', (e) => {
+                e.stopPropagation();
+            });
+        }
+    }
+    
+    if (aiPromptModal) {
+        aiPromptModal.addEventListener('click', (e) => {
+            if (e.target === aiPromptModal) {
+                closeAIPromptModal();
+            }
+        });
+        
+        const aiModalContent = aiPromptModal.querySelector('.modal-content');
+        if (aiModalContent) {
+            aiModalContent.addEventListener('click', (e) => {
+                e.stopPropagation();
+            });
+        }
+    }
 
     // File Upload Handler
     const fileInput = document.getElementById('pdf-upload');
