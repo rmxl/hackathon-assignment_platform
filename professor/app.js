@@ -5,7 +5,6 @@ let currentStep = 1;
 const totalSteps = 2;
 let stages = [];
 let currentStageIndex = 0;
-let currentStageIndex = 0;
 let currentEditingCard = null;
 let currentAssignmentId = null;
 
