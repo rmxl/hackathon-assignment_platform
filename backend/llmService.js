@@ -4,35 +4,44 @@
  */
 const { GoogleGenerativeAI } = require("@google/generative-ai");
 
-async function structureSegment(segment, apiKey) {
+async function structureAssignment(fullText, apiKey) {
     if (!apiKey) {
         console.warn("No API Key provided, skipping LLM enrichment.");
         return null;
     }
 
     const genAI = new GoogleGenerativeAI(apiKey);
-    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+    const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash-lite" });
 
     const prompt = `
-    You are an expert educational assistant. Your task is to analyze a section of an assignment and extract structured learning tasks.
+    You are an expert educational assistant. Your task is to analyze an ENTIRE assignment PDF text and extract structured learning tasks.
     
-    Section Context: ${segment.id}
     Raw Text:
     """
-    ${segment.content}
+    ${fullText}
     """
 
-    Analyze the text and extract the MAIN task or question described.
-    If there are multiple sub-tasks, summarize them into the description or "hints".
+    Analyze the text and extract the MAIN stages described (e.g., "Linear Regression", "K-Means", "PCA").
+    Extract any general instructions or submission policies found anywhere in the text into "guidelines".
+    Break down the content of each stage into "substages".
+    IMPORTANT: Remove any numbering (e.g. "1.", "2.1", "a)") from the start of the "value" text.
 
     Output JSON Schema:
     {
-        "title": "Concise title of this task (e.g. 'KDE Implementation')",
-        "description": "Detailed description of what the student needs to do. Include specific requirements.",
-        "type": "One of: 'interpretation' (theory/concepts), 'design' (architecture/planning), 'code' (implementation), 'edge' (testing/analysis), 'critical' (reflection)",
-        "format": "One of: 'Text Input', 'Code Editor', 'Multiple Choice', 'File Upload'",
-        "constraints": ["List of specific constraints (e.g. 'Use numpy only', 'No external libs')"],
-        "hints": ["Key steps or hints mentioned in text (e.g. 'Use reparameterization trick')"]
+        "stages": [
+            {
+                "name": "Name of the stage (e.g. 'Linear Regression')",
+                "substages": [
+                    {
+                        "name": "Short title of the substage (e.g. 'Implement fit function')",
+                        "type": "One of: 'debug', 'open-ended', 'code'",
+                        "value": "The actual question or instruction, WITHOUT number prefixes.",
+                        "marks": "Number of marks (e.g. 10) or 0 if not specified"
+                    }
+                ]
+            }
+        ],
+        "guidelines": ["List of general submission policies or rules found in the document"]
     }
 
     Return ONLY the JSON object. No markdown formatting.
@@ -49,8 +58,8 @@ async function structureSegment(segment, apiKey) {
         return JSON.parse(text);
     } catch (error) {
         console.error("LLM Error:", error);
-        return null; // Fallback to raw text if LLM fails
+        return null; // Fallback? Or maybe throw error? For now return null.
     }
 }
 
-module.exports = { structureSegment };
+module.exports = { structureAssignment };

@@ -11,11 +11,14 @@ function segmentText(rawText) {
     // Everything before the first "Question 1" or "Task 1" or "Step 1"
     let introBuffer = [];
     let i = 0;
-    // Regex to match:
-    // 1. "Question 1", "Task 1" (Previous support)
-    // 2. "1. Title", "1.1 Title" (New support for the user's PDF)
+    // Regex to match Top-Level sections only:
+    // 1. "Question 1", "Task 1", "Step 1"
+    // 2. "1. Title" (Match "1." but NOT "1.1")
     // 3. "Section 1"
-    const questionRegex = /^((question|task|step|part|section)\s*\d+[:.]?)|(^\d+(\.\d+)*\s+[A-Z])/i;
+    // 4. Roman numerals? Maybe.
+    // Adjusted regex to exclude typical substage patterns like 1.1, 2.1.
+    // Matches "1." or "1 " followed by text, but ensures no following dot immediatey.
+    const questionRegex = /^((question|task|step|part|section|stage)\s*\d+[:.]?)|(^(\d+|[ivx]+)\s*[:.)](?!\d))/i;
 
     while (i < lines.length) {
         if (questionRegex.test(lines[i])) break;

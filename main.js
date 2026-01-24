@@ -37,6 +37,8 @@ const { ipcMain } = require('electron');
 const { runPipeline } = require('./backend/parsingPipeline');
 
 // IPC Handlers
+const { saveAssignment, getAssignments } = require('./backend/database');
+
 ipcMain.handle('parse-pdf', async (event, buffer, apiKey) => {
   try {
     const finalApiKey = apiKey || process.env.GEMINI_API_KEY;
@@ -50,6 +52,14 @@ ipcMain.handle('parse-pdf', async (event, buffer, apiKey) => {
     console.error('PDF Parse Error:', error);
     return { success: false, error: error.message };
   }
+});
+
+ipcMain.handle('save-assignment', async (event, data) => {
+  return saveAssignment(data);
+});
+
+ipcMain.handle('get-assignments', async () => {
+  return getAssignments();
 });
 
 app.on('window-all-closed', () => {
