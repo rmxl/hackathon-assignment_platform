@@ -89,13 +89,13 @@
                     <div class="step-content active" id="content-1">
                         <h2 class="section-title">Environment & Prerequisite Readiness</h2>
                         <div class="form-group">
-                            <label>Assignment Title</label>
+                            <label for="assign-title">Assignment Title</label>
                             <input type="text" id="assign-title" placeholder="e.g., Implementing a Search Engine">
                         </div>
 
                         <!-- Deadline Field -->
                         <div class="form-group">
-                            <label>Submission Deadline</label>
+                            <label for="assign-deadline">Submission Deadline</label>
                             <input type="datetime-local" id="assign-deadline"
                                 style="width: 100%; padding: 12px; background: rgba(0,0,0,0.3); border: 1px solid var(--glass-border); border-radius: 8px; color: white;">
                         </div>
@@ -111,9 +111,11 @@
                                     style="width: 80%; padding: 8px; border-radius: 6px; border: 1px solid var(--glass-border); background: rgba(0,0,0,0.3); color: white;">
                             </div>
 
-                            <input type="file" id="pdf-upload" accept=".pdf,.txt" style="display: none;">
-                            <button class="btn btn-outline" onclick="document.getElementById('pdf-upload').click()">📂
-                                Upload Assignment File</button>
+                            <input type="file" id="pdf-upload" accept=".pdf,.txt"
+                                style="opacity: 0; position: absolute; z-index: -1;">
+                            <label for="pdf-upload" class="btn btn-outline"
+                                style="cursor: pointer; display: inline-block;">📂
+                                Upload Assignment File</label>
                             <p id="upload-status"
                                 style="margin-top: 10px; font-size: 12px; color: var(--accent-color);">
                             </p>
@@ -281,10 +283,12 @@
                     </select>
                 </div>
                 <div class="form-group">
-                    <label>Description <span style="color: var(--text-muted); font-size: 0.85rem;">(Full editing enabled - expand as needed)</span></label>
+                    <label>Description <span style="color: var(--text-muted); font-size: 0.85rem;">(Full editing enabled
+                            - expand as needed)</span></label>
                     <textarea id="edit-task-desc" rows="8" placeholder="Enter task description here...
 
-You can write multiple lines and the text area will expand as you type." tabindex="0" autocomplete="off" spellcheck="true"></textarea>
+You can write multiple lines and the text area will expand as you type." tabindex="0" autocomplete="off"
+                        spellcheck="true"></textarea>
                 </div>
                 <div class="form-group">
                     <label>Marks</label>
@@ -310,15 +314,18 @@ You can write multiple lines and the text area will expand as you type." tabinde
             <div class="modal-body">
                 <div class="form-group">
                     <label>Describe what you want the AI to generate</label>
-                    <textarea id="ai-prompt-input" rows="8" 
+                    <textarea id="ai-prompt-input" rows="8"
                         placeholder="Example: Create a coding task about binary search trees that tests student's understanding of tree traversal algorithms. It should be moderately difficult and worth 15 marks."
                         tabindex="0" autocomplete="off" spellcheck="true"></textarea>
                 </div>
                 <div class="form-group">
-                    <label>Additional Context (optional)</label>
-                    <input type="text" id="ai-context-input" 
-                        placeholder="e.g., Focus on recursion, time complexity"
-                        autocomplete="off">
+                    <label>Category</label>
+                    <select id="ai-category-select"
+                        style="width: 100%; padding: 10px; background: rgba(0,0,0,0.3); border: 1px solid var(--glass-border); border-radius: 6px; color: white;">
+                        <option value="open-ended">Open Ended</option>
+                        <option value="coding">Coding</option>
+                        <option value="debug">Debug</option>
+                    </select>
                 </div>
             </div>
             <div class="modal-footer">

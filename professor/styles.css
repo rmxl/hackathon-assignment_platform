@@ -930,6 +930,11 @@ button:not(.hamburger-btn):not(.modal-close):not(.btn-icon):not(.tab-btn) {
     transition: all 0.3s;
     position: relative;
     overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    /* Standard property */
 }
 
 .prof-assignment-card::before {
@@ -1192,6 +1197,7 @@ input:checked+.slider:before {
         opacity: 0;
         transform: translateY(-10px);
     }
+
     to {
         opacity: 1;
         transform: translateY(0);
@@ -1203,6 +1209,7 @@ input:checked+.slider:before {
         opacity: 0;
         transform: translateX(400px);
     }
+
     to {
         opacity: 1;
         transform: translateX(0);
@@ -1214,6 +1221,7 @@ input:checked+.slider:before {
         opacity: 1;
         transform: translateX(0);
     }
+
     to {
         opacity: 0;
         transform: translateX(400px);
@@ -1224,6 +1232,7 @@ input:checked+.slider:before {
     from {
         transform: rotate(0deg);
     }
+
     to {
         transform: rotate(360deg);
     }
@@ -1241,7 +1250,7 @@ input:checked+.slider:before {
     z-index: 10000;
     min-width: 300px;
     backdrop-filter: blur(10px);
-    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
 }
 
 /* Section Titles */

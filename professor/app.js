@@ -5,7 +5,9 @@ let currentStep = 1;
 const totalSteps = 2;
 let stages = [];
 let currentStageIndex = 0;
+let currentStageIndex = 0;
 let currentEditingCard = null;
+let currentAssignmentId = null;
 
 function logout() {
     localStorage.removeItem('user_role');
@@ -104,22 +106,19 @@ window.saveTaskEdit = saveTaskEdit;
 window.closeEditModal = closeEditModal;
 window.nextStep = nextStep;
 window.prevStep = prevStep;
-window.openAIModal = openAIModal;
-window.closeAIModal = closeAIModal;
-window.submitAIRequest = submitAIRequest;
 
 // AI Helper - Open Prompt Modal
 function fillWithAI() {
     if (!currentEditingCard) return;
-    
+
     // Open the AI prompt modal
     const modal = document.getElementById('ai-prompt-modal');
     modal.classList.add('active');
-    
+
     // Get input elements
     const promptInput = document.getElementById('ai-prompt-input');
     const contextInput = document.getElementById('ai-context-input');
-    
+
     setTimeout(() => {
         // Remove all attributes that might block input
         promptInput.removeAttribute('disabled');
@@ -127,19 +126,19 @@ function fillWithAI() {
         promptInput.removeAttribute('contenteditable');
         contextInput.removeAttribute('disabled');
         contextInput.removeAttribute('readonly');
-        
+
         // Ensure inputs are enabled FIRST
         promptInput.disabled = false;
         contextInput.disabled = false;
         promptInput.readOnly = false;
         contextInput.readOnly = false;
-        
+
         // Clear previous input
         promptInput.value = '';
         promptInput.textContent = '';
         promptInput.innerHTML = '';
         contextInput.value = '';
-        
+
         // Focus
         promptInput.focus();
         promptInput.click();
@@ -155,7 +154,8 @@ async function generateWithAI() {
     if (!currentEditingCard) return;
 
     const prompt = document.getElementById('ai-prompt-input').value.trim();
-    const context = document.getElementById('ai-context-input').value.trim();
+    const taskTypeSelect = document.getElementById('ai-category-select');
+    const taskType = taskTypeSelect ? taskTypeSelect.value : 'open-ended';
 
     if (!prompt) {
         alert('Please enter a description of what you want to generate.');
@@ -172,15 +172,14 @@ async function generateWithAI() {
         const description = document.getElementById('assign-desc').value;
         const stageName = stages[currentEditingCard.stageIndex].name;
 
-        const taskType = document.getElementById('ai-task-type').value;
-        const instructions = document.getElementById('ai-instructions').value;
+        // No explicit instructions field in this modal, using prompt as primary instructions
+        const instructions = prompt;
 
         // Send custom prompt to AI
         const aiContext = {
             title,
             description,
             userPrompt: prompt,
-            additionalContext: context,
             stageName,
             taskType
         };
@@ -193,10 +192,10 @@ async function generateWithAI() {
             document.getElementById('edit-task-type').value = suggestion.type || taskType;
             document.getElementById('edit-task-desc').value = suggestion.value || '';
             document.getElementById('edit-task-marks').value = suggestion.marks || 0;
-            
+
             // Close AI prompt modal
             closeAIPromptModal();
-            
+
             // Show success message
             showToast('✨ Task generated successfully!', 'success');
         } else {
@@ -229,18 +228,18 @@ function showToast(message, type = 'info') {
         min-width: 300px;
         backdrop-filter: blur(10px);
     `;
-    
+
     const colors = {
         success: 'linear-gradient(135deg, #6fcf97, #2d9cdb)',
         error: 'linear-gradient(135deg, #eb5757, #c92a2a)',
         warning: 'linear-gradient(135deg, #f2c94c, #f2994a)',
         info: 'linear-gradient(135deg, #ff6b35, #ff4e88)'
     };
-    
+
     toast.style.background = colors[type] || colors.info;
     toast.textContent = message;
     document.body.appendChild(toast);
-    
+
     setTimeout(() => {
         toast.style.animation = 'slideOut 0.3s ease';
         setTimeout(() => toast.remove(), 300);
@@ -410,24 +409,24 @@ function openEditModal(stageIndex, subIndex) {
         descTextarea.removeAttribute('disabled');
         descTextarea.removeAttribute('readonly');
         descTextarea.removeAttribute('contenteditable');
-        
+
         // Explicitly ensure all inputs are enabled BEFORE setting values
         descTextarea.disabled = false;
         descTextarea.readOnly = false;
         nameInput.disabled = false;
         nameInput.readOnly = false;
-        
+
         // Now set values
         nameInput.value = task.name || '';
         typeSelect.value = task.type || 'open-ended';
         marksInput.value = task.marks || 0;
-        
+
         // Set textarea value using textContent to avoid any binding issues
         descTextarea.value = '';
         descTextarea.textContent = '';
         descTextarea.innerHTML = '';
         descTextarea.value = task.value || '';
-        
+
         // Focus and position cursor at end
         descTextarea.focus();
         const len = descTextarea.value.length;
@@ -460,95 +459,102 @@ function saveTaskEdit() {
 updateUI();
 
 // Document Ready
+// Document Ready
 document.addEventListener('DOMContentLoaded', () => {
+    console.log("Professor Portal Loaded");
+
+    // Check role, but strictly enforcing it might break dev flow if not set
     const role = localStorage.getItem('user_role');
     if (role !== 'professor') {
-        // window.location.href = '../auth/login.html'; 
+        console.warn("User role is not professor:", role);
     }
 
-    const { ipcRenderer } = require('electron');
-    
-    // Prevent modal background click from closing when clicking inside modal content
-    const editModal = document.getElementById('edit-modal');
-    const aiPromptModal = document.getElementById('ai-prompt-modal');
-    
-    if (editModal) {
-        editModal.addEventListener('click', (e) => {
-            if (e.target === editModal) {
-                closeEditModal();
-            }
-        });
-        
-        const editModalContent = editModal.querySelector('.modal-content');
-        if (editModalContent) {
-            editModalContent.addEventListener('click', (e) => {
-                e.stopPropagation();
+    // Modal Background Click Handlers
+    const setupModalClose = (modalId, closeFn) => {
+        const modal = document.getElementById(modalId);
+        if (modal) {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) closeFn();
             });
-        }
-    }
-    
-    if (aiPromptModal) {
-        aiPromptModal.addEventListener('click', (e) => {
-            if (e.target === aiPromptModal) {
-                closeAIPromptModal();
+            const content = modal.querySelector('.modal-content');
+            if (content) {
+                content.addEventListener('click', (e) => e.stopPropagation());
             }
-        });
-        
-        const aiModalContent = aiPromptModal.querySelector('.modal-content');
-        if (aiModalContent) {
-            aiModalContent.addEventListener('click', (e) => {
-                e.stopPropagation();
-            });
         }
-    }
+    };
+
+    setupModalClose('edit-modal', closeEditModal);
+    setupModalClose('ai-prompt-modal', closeAIPromptModal);
 
     // File Upload Handler
     const fileInput = document.getElementById('pdf-upload');
     const statusText = document.getElementById('upload-status');
+
+    // Note: We use <label for="pdf-upload"> in HTML to trigger click automatically.
 
     if (fileInput) {
         fileInput.addEventListener('change', (e) => {
             const file = e.target.files[0];
             if (!file) return;
 
-            statusText.innerText = `Reading ${file.name}...`;
+            console.log("File selected:", file.name);
+
+            if (statusText) {
+                statusText.innerText = `Reading ${file.name}...`;
+                statusText.style.color = 'var(--text-color)';
+            }
 
             const reader = new FileReader();
             reader.onload = async () => {
                 try {
-                    statusText.innerText = `Parsing ${file.name}...`;
+                    if (statusText) statusText.innerText = `Parsing ${file.name}...`;
+                    console.log("Buffer read. Size:", reader.result.byteLength);
+
                     const buffer = new Uint8Array(reader.result);
                     const apiKeyInput = document.getElementById('gemini-api-key');
                     const apiKey = apiKeyInput ? apiKeyInput.value : null;
 
+                    console.log("Sending to backend...");
+                    if (!ipcRenderer) {
+                        console.error("ipcRenderer is undefined");
+                        throw new Error("ipcRenderer missing");
+                    }
                     const response = await ipcRenderer.invoke('parse-pdf', buffer, apiKey);
+                    console.log("Backend response:", response);
 
                     if (response.success) {
                         const data = response.data;
                         window.currentAssignmentData = data;
-                        statusText.innerText = "Parsed successfully! Auto-filling fields...";
+                        statusText.innerText = "✅ Parsed successfully! Auto-filling fields...";
+                        statusText.style.color = 'var(--success-color)';
 
+                        // Auto-fill form fields
                         if (data.title) document.getElementById('assign-title').value = data.title;
                         if (data.description) document.getElementById('assign-desc').value = data.description;
 
-                        if (data.constraints.noCopyPaste) document.getElementById('no-copy-paste').checked = true;
-                        if (data.constraints.noSelection) document.getElementById('no-selection').checked = true;
-                        if (!data.constraints.allowPause) document.getElementById('allow-pause').checked = false;
+                        if (data.constraints) {
+                            if (data.constraints.noCopyPaste) document.getElementById('no-copy-paste').checked = true;
+                            if (data.constraints.noSelection) document.getElementById('no-selection').checked = true;
+                            if (data.constraints.allowPause === false) document.getElementById('allow-pause').checked = false;
+                        }
 
                         if (data.guidelines && data.guidelines.length > 0) {
                             const descField = document.getElementById('assign-desc');
-                            descField.value += "\n\nGUIDELINES:\n" + data.guidelines.join('\n');
+                            // Ensure guidelines aren't duplicated if re-uploading
+                            const existingText = descField.value;
+                            if (!existingText.includes("GUIDELINES:")) {
+                                descField.value += "\n\nGUIDELINES:\n" + data.guidelines.join('\n');
+                            }
                         }
 
+                        // Rebuild Stages
                         stages = [];
-
                         if (data.stages) {
                             data.stages.forEach(stage => {
                                 const stageData = {
                                     name: stage.name,
                                     substages: []
                                 };
-
                                 if (stage.substages) {
                                     stage.substages.forEach(sub => {
                                         stageData.substages.push({
@@ -560,13 +566,12 @@ document.addEventListener('DOMContentLoaded', () => {
                                         });
                                     });
                                 }
-
                                 stages.push(stageData);
                             });
-
                             currentStageIndex = 0;
                             renderTabs();
                         } else if (data.questions) {
+                            // Fallback for flat structure
                             stages = [{
                                 name: 'General',
                                 substages: data.questions.map(q => ({
@@ -583,17 +588,23 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     } else {
                         statusText.innerText = "Error parsing file: " + response.error;
+                        statusText.style.color = 'var(--accent-color)';
+                        console.error("Parse failure:", response.error);
                     }
                 } catch (err) {
-                    console.error(err);
+                    console.error("Upload handler error:", err);
                     statusText.innerText = "System Error: " + err.message;
+                    statusText.style.color = 'var(--accent-color)';
                 }
             };
             reader.onerror = () => {
                 statusText.innerText = "Error reading file";
+                console.error("FileReader error");
             };
             reader.readAsArrayBuffer(file);
         });
+    } else {
+        console.error("PDF upload input not found in DOM");
     }
 
     // View Navigation & Sidebar
@@ -841,6 +852,8 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         if (views['dashboard']) views['dashboard'].style.display = 'block';
 
+        currentAssignmentId = assignment.id; // Store ID for updating
+
         document.getElementById('assign-title').value = assignment.title || '';
         document.getElementById('assign-desc').value = assignment.description || '';
         if (assignment.deadline) {
@@ -969,6 +982,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             const assignmentPayload = {
+                id: currentAssignmentId, // Include ID if editing
                 title,
                 description,
                 deadline,

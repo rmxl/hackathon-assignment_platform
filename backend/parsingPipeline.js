@@ -40,9 +40,10 @@ async function runPipeline(buffer, apiKey) {
     };
 
     if (structuredData) {
+        if (structuredData.title) finalOutput.title = structuredData.title;
+        if (structuredData.description) finalOutput.description = structuredData.description;
         if (structuredData.stages) finalOutput.stages = structuredData.stages;
         if (structuredData.guidelines) finalOutput.guidelines = structuredData.guidelines;
-        // Could also extract title/desc from LLM in the future if needed
     } else {
         // Fallback: Just put everything in one big stage
         finalOutput.stages.push({

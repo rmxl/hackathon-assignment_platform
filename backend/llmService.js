@@ -28,6 +28,8 @@ async function structureAssignment(fullText, apiKey) {
 
     Output JSON Schema:
     {
+        "title": "A short, descriptive title for the assignment extracted from the text",
+        "description": "A brief summary of the assignment's goal",
         "stages": [
             {
                 "name": "Name of the stage (e.g. 'Linear Regression')",

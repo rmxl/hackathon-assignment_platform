@@ -23,7 +23,21 @@ function saveAssignment(assignmentData) {
         const data = fs.readFileSync(DB_PATH);
         const assignments = JSON.parse(data);
 
-        // Add ID and Timestamp
+        if (assignmentData.id) {
+            // Update existing
+            const index = assignments.findIndex(a => a.id === assignmentData.id);
+            if (index !== -1) {
+                assignments[index] = {
+                    ...assignments[index],
+                    ...assignmentData,
+                    updated_at: new Date().toISOString()
+                };
+                fs.writeFileSync(DB_PATH, JSON.stringify(assignments, null, 2));
+                return { success: true, id: assignmentData.id };
+            }
+        }
+
+        // Create new
         const newAssignment = {
             id: 'assign_' + Date.now(),
             created_at: new Date().toISOString(),
@@ -56,7 +70,7 @@ function saveSubmission(assignmentId, submission) {
         if (!fs.existsSync(SUBMISSIONS_PATH)) {
             fs.writeFileSync(SUBMISSIONS_PATH, JSON.stringify([], null, 2));
         }
-        
+
         const data = fs.readFileSync(SUBMISSIONS_PATH);
         const submissions = JSON.parse(data);
 
@@ -95,17 +109,17 @@ function getSubmissions(assignmentId = null, studentId = null) {
         if (!fs.existsSync(SUBMISSIONS_PATH)) return [];
         const data = fs.readFileSync(SUBMISSIONS_PATH);
         let submissions = JSON.parse(data);
-        
+
         // Filter by assignmentId if provided
         if (assignmentId) {
             submissions = submissions.filter(s => s.assignmentId === assignmentId);
         }
-        
+
         // Filter by studentId if provided
         if (studentId) {
             submissions = submissions.filter(s => s.studentId === studentId);
         }
-        
+
         return submissions;
     } catch (e) {
         console.error('DB Read Submissions Error:', e);
