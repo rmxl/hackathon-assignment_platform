@@ -424,6 +424,7 @@ body {
     padding: 2rem;
     margin-bottom: 2rem;
     border: 2px solid var(--sunset-purple);
+    display: none; /* Hidden by default, shown by JS */
 }
 
 .viva-header {
@@ -517,8 +518,9 @@ body {
 }
 
 /* Coding Section */
+/* Coding Section */
 .coding-section {
-    display: flex;
+    display: none; /* Hidden by default, shown by JS */
     flex-direction: column;
     flex: 1;
 }

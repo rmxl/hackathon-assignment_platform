@@ -1,93 +1,46 @@
-// Sample data for assignments
-const assignmentsData = {
-    current: [
-        {
-            id: 1,
-            course: "Distributed Systems",
-            title: "Implement Raft Consensus Algorithm",
-            description: "Build a distributed consensus system using the Raft algorithm with leader election and log replication.",
-            deadline: "2026-01-28",
-            stages: 5,
-            completedStages: 2
-        },
-        {
-            id: 2,
-            course: "Operating Systems",
-            title: "Custom Shell Implementation",
-            description: "Create a Unix-like shell with command parsing, process management, and I/O redirection.",
-            deadline: "2026-01-30",
-            stages: 4,
-            completedStages: 1
-        },
-        {
-            id: 3,
-            course: "Machine Learning",
-            title: "Neural Network from Scratch",
-            description: "Implement a feedforward neural network with backpropagation without using ML libraries.",
-            deadline: "2026-02-05",
-            stages: 6,
-            completedStages: 3
-        }
-    ],
-    upcoming: [
-        {
-            id: 4,
-            course: "Design & Analysis of Algorithms",
-            title: "Dynamic Programming Solutions",
-            description: "Solve advanced DP problems and analyze time complexity with detailed explanations.",
-            postingDate: "2026-02-01",
-            stages: 5
-        },
-        {
-            id: 5,
-            course: "Software Systems",
-            title: "RESTful API Design",
-            description: "Design and implement a scalable REST API with authentication and rate limiting.",
-            postingDate: "2026-02-03",
-            stages: 4
-        }
-    ],
-    past: [
-        {
-            id: 6,
-            course: "Data Structures",
-            title: "Advanced Tree Implementations",
-            description: "Implement AVL trees, Red-Black trees, and B-trees with full balancing operations.",
-            deadline: "2026-01-15",
-            grade: 95,
-            stages: 5,
-            completedStages: 5
-        },
-        {
-            id: 7,
-            course: "Distributed Systems",
-            title: "MapReduce Framework",
-            description: "Build a simplified MapReduce system for distributed data processing.",
-            deadline: "2026-01-10",
-            grade: 88,
-            stages: 4,
-            completedStages: 4
-        },
-        {
-            id: 8,
-            course: "Operating Systems",
-            title: "Memory Management Simulator",
-            description: "Simulate different memory allocation strategies and page replacement algorithms.",
-            deadline: "2026-01-05",
-            grade: 92,
-            stages: 6,
-            completedStages: 6
-        }
-    ]
+// Import IPC Renderer for communication with backend
+const { ipcRenderer } = require('electron');
+
+// Sample data for assignments - will be populated from database
+let assignmentsData = {
+    current: [],
+    upcoming: [],
+    past: []
 };
 
 // Initialize the app
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
     initializeNavigation();
     initializeTabs();
+    await fetchAssignmentsFromDatabase();
     loadAssignments();
     updateStats();
 });
+
+// Fetch assignments from database
+async function fetchAssignmentsFromDatabase() {
+    try {
+        const assignments = await ipcRenderer.invoke('get-assignments');
+        console.log('Fetched assignments:', assignments);
+        
+        // Transform and categorize assignments
+        assignmentsData.current = assignments.map(assignment => ({
+            id: assignment.id,
+            course: assignment.course || 'General',
+            title: assignment.title,
+            description: assignment.description,
+            deadline: assignment.deadline || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+            stages: assignment.stages ? assignment.stages.length : 1,
+            completedStages: 0,
+            assignmentData: assignment // Store full data for workspace
+        }));
+        
+        assignmentsData.upcoming = [];
+        assignmentsData.past = [];
+    } catch (error) {
+        console.error('Error fetching assignments:', error);
+    }
+}
 
 // Navigation between pages
 function initializeNavigation() {
@@ -176,7 +129,7 @@ function renderCurrentAssignments() {
             </div>
             
             <div class="assignment-actions">
-                <button class="btn btn-primary" onclick="attemptAssignment(${assignment.id})">
+                <button class="btn btn-primary" onclick="attemptAssignment('${assignment.id}')">
                     Attempt Assignment
                 </button>
             </div>
@@ -317,16 +270,22 @@ function createEmptyState(icon, title, subtitle) {
     `;
 }
 
-// Action handlers
-function attemptAssignment(id) {
+// Action handlers - Make them globally accessible
+window.attemptAssignment = function(id) {
     console.log(`Attempting assignment ${id}`);
-    // Save assignment ID to localStorage
-    localStorage.setItem('currentAssignmentId', id);
+    // Find the assignment and save full data to localStorage
+    const assignment = assignmentsData.current.find(a => a.id === id);
+    if (assignment) {
+        console.log('Found assignment:', assignment);
+        localStorage.setItem('currentAssignment', JSON.stringify(assignment));
+    } else {
+        console.error('Assignment not found:', id);
+    }
     // Navigate to assignment workspace
     window.location.href = 'assignment-workspace.html';
 }
 
-function viewAssignment(id) {
+window.viewAssignment = function(id) {
     console.log(`Viewing assignment ${id}`);
     // Save assignment ID to localStorage
     localStorage.setItem('viewAssignmentId', id);

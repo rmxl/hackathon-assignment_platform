@@ -35,9 +35,13 @@ app.whenReady().then(() => {
 
 const { ipcMain } = require('electron');
 const { runPipeline } = require('./backend/parsingPipeline');
+const { setupCodeExecutionHandlers } = require('./student/code-executor');
 
 // IPC Handlers
-const { saveAssignment, getAssignments } = require('./backend/database');
+const { saveAssignment, getAssignments, saveSubmission, getSubmissions } = require('./backend/database');
+
+// Setup code execution
+setupCodeExecutionHandlers();
 
 ipcMain.handle('parse-pdf', async (event, buffer, apiKey) => {
   try {
@@ -60,6 +64,19 @@ ipcMain.handle('save-assignment', async (event, data) => {
 
 ipcMain.handle('get-assignments', async () => {
   return getAssignments();
+});
+
+ipcMain.handle('save-submission', async (event, payload) => {
+  const { assignmentId, submission } = payload || {};
+  if (!assignmentId || !submission) {
+    return { success: false, error: 'Missing assignmentId or submission' };
+  }
+  return saveSubmission(assignmentId, submission);
+});
+
+ipcMain.handle('get-submissions', async (event, filters) => {
+  const { assignmentId, studentId } = filters || {};
+  return getSubmissions(assignmentId, studentId);
 });
 
 app.on('window-all-closed', () => {
