@@ -1,0 +1,20 @@
+/* Stage Visualization */
+.stage-section {
+    background: rgba(255, 255, 255, 0.02);
+    border-radius: 12px;
+    margin-bottom: 25px;
+    padding: 20px;
+    border: 1px solid var(--glass-border);
+}
+
+.stage-header {
+    margin-bottom: 15px;
+    border-bottom: 1px solid var(--glass-border) !important;
+    padding-bottom: 15px !important;
+}
+
+.stage-items {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}

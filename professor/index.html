@@ -7,49 +7,80 @@
     <title>Professor Portal - HackIIIT 26</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="stages.css">
 </head>
 
 <body>
-    <nav class="sidebar">
-        <div class="logo">EDU-CODE</div>
+    <nav class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">EDU-CODE</div>
+            <button class="toggle-sidebar-btn" id="toggle-sidebar" onclick="toggleSidebar()">
+                <span class="hamburger-icon">☰</span>
+            </button>
+        </div>
         <ul class="nav-links">
             <li class="nav-item active">
-                <span>Dashboard</span>
+                <span class="nav-icon">📊</span>
+                <span class="nav-text">Dashboard</span>
             </li>
             <li class="nav-item">
-                <span>My Assignments</span>
+                <span class="nav-icon">📝</span>
+                <span class="nav-text">My Assignments</span>
             </li>
             <li class="nav-item">
-                <span>Student Analytics</span>
+                <span class="nav-icon">📈</span>
+                <span class="nav-text">Student Analytics</span>
             </li>
             <li class="nav-item">
-                <span>Settings</span>
+                <span class="nav-icon">⚙️</span>
+                <span class="nav-text">Settings</span>
             </li>
         </ul>
-        <button class="logout-btn" onclick="logout()">Logout</button>
+        <button class="logout-btn" onclick="logout()">
+            <span class="nav-icon">🚪</span>
+            <span class="nav-text">Logout</span>
+        </button>
     </nav>
 
-    <main class="main-content">
-        <header>
-            <h1>Create New Assignment</h1>
-            <div class="header-actions">
-                <button class="btn btn-outline" id="save-draft-btn">Save Draft</button>
-                <button class="btn btn-primary" id="publish-btn">Publish Assignment</button>
-            </div>
-        </header>
+    <main class="main-content" id="main-content">
 
-        <div class="blueprint-container">
-            <!-- Step Navigation -->
-            <div class="steps-list" id="steps-list">
-                <div class="step-item active" data-step="1">
-                    <div class="step-title">1. Environment & Readiness</div>
-                    <div class="step-desc">Setup basics, rules & constraints</div>
+        <!-- View: Create Assignment -->
+        <div id="view-create" class="view-section active">
+            <header>
+                <h1>Create New Assignment</h1>
+                <div class="header-actions">
+                    <button class="btn btn-outline" id="save-draft-btn">Save Draft</button>
+                    <button class="btn btn-outline" id="export-btn">Export JSON</button>
+                    <button class="btn btn-primary" id="publish-btn">Publish Assignment</button>
                 </div>
-                <div class="step-item" data-step="2">
-                    <div class="step-title">2. Design & Strategy</div>
-                    <div class="step-desc">Review and Edit Generated Tasks</div>
+            </header>
+
+            <div class="blueprint-container">
+                <!-- Progress Bar -->
+                <div class="progress-indicator">
+                    <div class="progress-bar-container">
+                        <div class="progress-bar" id="progress-bar"></div>
+                    </div>
+                    <div class="progress-text" id="progress-text">Step 1 of 2</div>
                 </div>
-            </div>
+
+                <!-- Step Navigation -->
+                <div class="steps-list" id="steps-list">
+                    <div class="step-item active" data-step="1">
+                        <div class="step-number">1</div>
+                        <div class="step-info">
+                            <div class="step-title">Environment & Readiness</div>
+                            <div class="step-desc">Setup basics, rules & constraints</div>
+                        </div>
+                    </div>
+                    <div class="step-item" data-step="2">
+                        <div class="step-number">2</div>
+                        <div class="step-info">
+                            <div class="step-title">Design & Strategy</div>
+                            <div class="step-desc">Review and Edit Generated Tasks</div>
+                        </div>
+                    </div>
+                </div>
 
             <!-- Step Content -->
             <div class="step-content-area">
@@ -60,6 +91,13 @@
                     <div class="form-group">
                         <label>Assignment Title</label>
                         <input type="text" id="assign-title" placeholder="e.g., Implementing a Search Engine">
+                    </div>
+
+                    <!-- Deadline Field -->
+                    <div class="form-group">
+                        <label>Submission Deadline</label>
+                        <input type="datetime-local" id="assign-deadline"
+                            style="width: 100%; padding: 12px; background: rgba(0,0,0,0.3); border: 1px solid var(--glass-border); border-radius: 8px; color: white;">
                     </div>
 
                     <!-- File Upload Section -->
@@ -115,21 +153,117 @@
                     <p style="color: #aaa; margin-bottom: 20px;">Review the stages and tasks extracted from the
                         document. Add or edit as needed.</p>
 
-                    <div id="design-questions"></div>
-
-                    <div style="margin-top: 20px; border-top: 1px solid var(--glass-border); padding-top: 20px;">
-                        <button class="add-btn" onclick="addQuestion('open-ended', '', 'Manual Stage')">+ Add Manual
-                            Question</button>
+                    <!-- Stage Tabs -->
+                    <div class="stage-tabs" id="stage-tabs">
+                        <div class="tabs-header" id="tabs-header">
+                            <button class="tab-btn add-tab-btn" onclick="addNewStage()">+ Add Stage</button>
+                        </div>
+                        <div class="tabs-content" id="tabs-content">
+                            <div class="empty-state">
+                                <p>No stages yet. Upload a file or add a stage manually.</p>
+                            </div>
+                        </div>
                     </div>
                 </div>
+            </div>
+            
+            <!-- Actions Footer moved outside step-content-area -->
+            <div class="actions-footer">
+                <button class="btn btn-outline" onclick="prevStep()" id="prev-btn">Previous</button>
+                <button class="btn btn-primary" onclick="nextStep()" id="next-btn">Next Step</button>
+            </div>
+        </div>
+        </div>
 
-                <div class="actions-footer">
-                    <button class="btn btn-outline" onclick="prevStep()" id="prev-btn">Previous</button>
-                    <button class="btn btn-primary" onclick="nextStep()" id="next-btn">Next Step</button>
+        <!-- View: My Assignments (Active) -->
+        <div id="view-my-assignments" class="view-section" style="display:none;">
+            <header class="assignments-header">
+                <div class="assignments-header-content">
+                    <h1>My Assignments</h1>
+                    <p class="assignments-subtitle">Manage and track your published assignments</p>
+                </div>
+                <div class="assignments-stats">
+                    <div class="stat-badge stat-active">
+                        <span class="stat-number" id="active-count">0</span>
+                        <span class="stat-label">Active</span>
+                    </div>
+                    <div class="stat-badge stat-submissions">
+                        <span class="stat-number" id="submissions-count">0</span>
+                        <span class="stat-label">Submissions</span>
+                    </div>
+                </div>
+            </header>
+            <div id="my-assignments-list" class="prof-assignments-grid">
+                <div class="loading-placeholder">
+                    <div class="loading-spinner"></div>
+                    <p>Loading assignments...</p>
                 </div>
             </div>
         </div>
+
+        <!-- View: Student Analytics (Past) -->
+        <div id="view-analytics" class="view-section" style="display:none;">
+            <header class="assignments-header">
+                <div class="assignments-header-content">
+                    <h1>Student Analytics</h1>
+                    <p class="assignments-subtitle">Review completed assignments and student performance</p>
+                </div>
+                <div class="assignments-stats">
+                    <div class="stat-badge stat-completed">
+                        <span class="stat-number" id="past-count">0</span>
+                        <span class="stat-label">Completed</span>
+                    </div>
+                    <div class="stat-badge stat-graded">
+                        <span class="stat-number" id="graded-count">0</span>
+                        <span class="stat-label">Graded</span>
+                    </div>
+                </div>
+            </header>
+            <div id="analytics-list" class="prof-assignments-grid">
+                <div class="loading-placeholder">
+                    <div class="loading-spinner"></div>
+                    <p>Loading assignments...</p>
+                </div>
+            </div>
+        </div>
+
     </main>
+
+    <!-- Edit Modal -->
+    <div class="modal" id="edit-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-title">Edit Task</h3>
+                <button class="modal-close" onclick="closeEditModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Task Name</label>
+                    <input type="text" id="edit-task-name" placeholder="Enter task name">
+                </div>
+                <div class="form-group">
+                    <label>Task Type</label>
+                    <select id="edit-task-type">
+                        <option value="mcq">MCQ</option>
+                        <option value="coding">Coding</option>
+                        <option value="open-ended">Open Ended</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea id="edit-task-desc" rows="6" placeholder="Enter task description"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Marks</label>
+                    <input type="number" id="edit-task-marks" placeholder="Enter marks" min="0">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="closeEditModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="saveTaskEdit()">Save Changes</button>
+            </div>
+        </div>
+    </div>
 
     <script src="app.js"></script>
 </body>
