@@ -1,5 +1,7 @@
 const { app, BrowserWindow } = require('electron');
 const path = require('path');
+require('dotenv').config();
+console.log("Environment Variables Loaded. GEMINI_API_KEY present:", !!process.env.GEMINI_API_KEY);
 
 // Main entry point - can be configured to load student or teacher portal
 function createWindow() {
@@ -29,6 +31,25 @@ app.whenReady().then(() => {
       createWindow();
     }
   });
+});
+
+const { ipcMain } = require('electron');
+const { runPipeline } = require('./backend/parsingPipeline');
+
+// IPC Handlers
+ipcMain.handle('parse-pdf', async (event, buffer, apiKey) => {
+  try {
+    const finalApiKey = apiKey || process.env.GEMINI_API_KEY;
+    console.log('Parsing PDF (Buffer received, size:', buffer.length, ')');
+    console.log('Using API Key:', finalApiKey ? 'Yes (Provided)' : 'No (Missing)');
+
+    // Use the new pipeline
+    const result = await runPipeline(buffer, finalApiKey);
+    return { success: true, data: result };
+  } catch (error) {
+    console.error('PDF Parse Error:', error);
+    return { success: false, error: error.message };
+  }
 });
 
 app.on('window-all-closed', () => {

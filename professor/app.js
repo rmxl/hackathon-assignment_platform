@@ -59,12 +59,12 @@ document.querySelectorAll('.step-item').forEach(item => {
 });
 
 // Dynamic Question Adding
-function addQuestion(type) {
+function addQuestion(type, initialText = '') {
     const containerId = `${type}-questions`;
     const container = document.getElementById(containerId);
+    if (!container) return; // Guard clause
 
     // Create a generic question card
-    // In a real app, this would change based on 'type' (e.g., code editor vs mcq)
     const card = document.createElement('div');
     card.className = 'question-card';
 
@@ -79,7 +79,7 @@ function addQuestion(type) {
             <button class="btn-outline" style="border:none; padding:5px; color:var(--accent-color)" onclick="this.parentElement.parentElement.remove()">Remove</button>
         </div>
         <div class="form-group">
-            <input type="text" placeholder="Question / Prompt...">
+            <input type="text" placeholder="Question / Prompt..." value="${initialText.replace(/"/g, '&quot;')}">
         </div>
         <div class="form-group">
             <select>
@@ -106,8 +106,59 @@ document.addEventListener('DOMContentLoaded', () => {
     // Check auth
     const role = localStorage.getItem('user_role');
     if (role !== 'professor') {
-        // Simple protection, redirect back if not professor
         // window.location.href = '../auth/login.html'; 
-        // commented out for dev ease currently
+    }
+
+    // File Upload Handler
+    const fileInput = document.getElementById('pdf-upload');
+    const statusText = document.getElementById('upload-status');
+    const { ipcRenderer } = require('electron');
+
+    if (fileInput) {
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            statusText.innerText = `Reading ${file.name}...`;
+
+            const reader = new FileReader();
+            reader.onload = async () => {
+                try {
+                    statusText.innerText = `Parsing ${file.name}...`;
+                    // Send as Uint8Array (which Electron serializes efficiently)
+                    const buffer = new Uint8Array(reader.result);
+                    const response = await ipcRenderer.invoke('parse-pdf', buffer);
+
+                    if (response.success) {
+                        const data = response.data;
+                        statusText.innerText = "Parsed successfully! Auto-filling fields...";
+
+                        // Auto-fill Title & Desc
+                        if (data.title) document.getElementById('assign-title').value = data.title;
+                        if (data.description) document.getElementById('assign-desc').value = data.description;
+
+                        // Auto-fill Constraints
+                        if (data.constraints.noCopyPaste) document.getElementById('no-copy-paste').checked = true;
+                        if (data.constraints.noSelection) document.getElementById('no-selection').checked = true;
+                        if (!data.constraints.allowPause) document.getElementById('allow-pause').checked = false;
+
+                        // Auto-fill Questions
+                        data.questions.forEach(q => {
+                            addQuestion(q.type, q.text);
+                        });
+
+                    } else {
+                        statusText.innerText = "Error parsing file: " + response.error;
+                    }
+                } catch (err) {
+                    console.error(err);
+                    statusText.innerText = "System Error: " + err.message;
+                }
+            };
+            reader.onerror = () => {
+                statusText.innerText = "Error reading file";
+            };
+            reader.readAsArrayBuffer(file);
+        });
     }
 });

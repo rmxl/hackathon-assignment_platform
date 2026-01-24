@@ -82,6 +82,24 @@
                         <label>Assignment Title</label>
                         <input type="text" id="assign-title" placeholder="e.g., Implementing a Search Engine">
                     </div>
+
+                    <!-- File Upload Section -->
+                    <div class="form-group"
+                        style="border: 1px dashed var(--glass-border); padding: 20px; border-radius: 12px; text-align: center; margin-bottom: 20px;">
+                        <p style="margin-bottom: 10px; color: #aaa;">Auto-fill from PDF / Text</p>
+
+                        <div style="margin-bottom: 10px;">
+                            <input type="password" id="gemini-api-key" placeholder="Enter Gemini API Key (Optional)"
+                                style="width: 80%; padding: 8px; border-radius: 6px; border: 1px solid var(--glass-border); background: rgba(0,0,0,0.3); color: white;">
+                        </div>
+
+                        <input type="file" id="pdf-upload" accept=".pdf,.txt" style="display: none;">
+                        <button class="btn btn-outline" onclick="document.getElementById('pdf-upload').click()">📂
+                            Upload Assignment File</button>
+                        <p id="upload-status" style="margin-top: 10px; font-size: 12px; color: var(--accent-color);">
+                        </p>
+                    </div>
+
                     <div class="form-group">
                         <label>Description & Context</label>
                         <textarea id="assign-desc" rows="4" placeholder="Describe the problem context..."></textarea>
