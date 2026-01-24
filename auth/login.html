@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - HackIIIT 26</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="auth-container">
+        <h2 id="page-title">Welcome Back</h2>
+        
+        <div class="role-selector">
+            <button class="role-btn active" data-role="student" onclick="setRole('student')">Student</button>
+            <button class="role-btn" data-role="professor" onclick="setRole('professor')">Professor</button>
+        </div>
+
+        <form id="auth-form">
+            <div class="form-group hidden" id="name-group">
+                <input type="text" id="name" placeholder=" " autocomplete="off">
+                <label for="name">Full Name</label>
+            </div>
+
+            <div class="form-group">
+                <input type="email" id="email" placeholder=" " required autocomplete="off">
+                <label for="email">Email Address</label>
+            </div>
+
+            <div class="form-group">
+                <input type="password" id="password" placeholder=" " required>
+                <label for="password">Password</label>
+            </div>
+
+            <button type="submit" class="submit-btn" id="submit-btn">Login</button>
+        </form>
+
+        <p class="toggle-link">
+            <span id="toggle-text">Don't have an account?</span> 
+            <span id="toggle-action" onclick="toggleMode()">Register</span>
+        </p>
+    </div>
+
+    <script src="auth.js"></script>
+</body>
+</html>

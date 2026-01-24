@@ -14,9 +14,9 @@ function createWindow() {
     titleBarStyle: 'hiddenInset'
   });
 
-  // Load student portal by default (can be changed later)
-  mainWindow.loadFile(path.join(__dirname, 'student', 'index.html'));
-  
+  // Load auth portal
+  mainWindow.loadFile(path.join(__dirname, 'auth', 'login.html'));
+
   // Open DevTools in development
   // mainWindow.webContents.openDevTools();
 }
