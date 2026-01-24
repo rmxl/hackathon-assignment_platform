@@ -18,6 +18,48 @@ function setupCodeExecutionHandlers() {
             event.reply('code-output', { error: error.message });
         }
     });
+    
+    // Handle terminal commands
+    ipcMain.on('run-terminal-command', async (event, data) => {
+        const { command, type } = data;
+        
+        try {
+            const result = await executeShellCommand(command);
+            event.reply('terminal-output', { output: result });
+        } catch (error) {
+            event.reply('terminal-output', { error: error.message });
+        }
+    });
+}
+
+// Execute shell command for terminal
+async function executeShellCommand(command) {
+    return new Promise((resolve, reject) => {
+        exec(command, { 
+            timeout: 30000,  // 30 second timeout
+            maxBuffer: 1024 * 1024,  // 1MB buffer
+            shell: true
+        }, (error, stdout, stderr) => {
+            if (error) {
+                if (error.killed) {
+                    reject(new Error('Command timed out (30 seconds limit)'));
+                } else if (stderr) {
+                    reject(new Error(stderr));
+                } else {
+                    reject(new Error(error.message));
+                }
+                return;
+            }
+            
+            if (stderr && !stdout) {
+                // Some commands write to stderr but aren't errors
+                resolve(stderr);
+                return;
+            }
+            
+            resolve(stdout || 'Command executed successfully (no output)');
+        });
+    });
 }
 
 // Execute code based on language
@@ -46,16 +88,38 @@ async function executeCode(code, language) {
 // C++ Compilation and Execution
 async function executeCpp(code, tempDir) {
     const sourceFile = path.join(tempDir, 'main.cpp');
-    const outputFile = path.join(tempDir, 'main');
+    const outputFile = path.join(tempDir, 'main.out');
     
     // Write source code to file
     await fs.writeFile(sourceFile, code);
     
-    // Compile
-    await execPromise(`g++ "${sourceFile}" -o "${outputFile}" -std=c++17`);
+    // Check available compilers
+    const compilers = ['clang++', 'g++', 'gcc'];
+    let compiled = false;
+    let lastError = null;
+
+    for (const compiler of compilers) {
+        try {
+            // Check if compiler exists
+            await execPromise(`${compiler} --version`);
+            // Attempt compilation
+            await execPromise(`${compiler} "${sourceFile}" -o "${outputFile}" -std=c++17`);
+            compiled = true;
+            break;
+        } catch (err) {
+            lastError = err;
+            continue;
+        }
+    }
+
+    if (!compiled) {
+         // Fallback: try compiling without -std=c++17 if that was the issue, or provide specific error
+         throw new Error(`C++ compilation failed. Ensure clang++, g++, or gcc is installed. Details: ${lastError ? lastError.message : 'No compiler found'}`);
+    }
     
-    // Execute
-    const output = await execPromise(`"${outputFile}"`, { timeout: 5000 });
+    // Execute with proper path handling
+    const execCommand = process.platform === 'win32' ? `"${outputFile}"` : `${outputFile}`;
+    const output = await execPromise(execCommand, { timeout: 5000 });
     return output;
 }
 

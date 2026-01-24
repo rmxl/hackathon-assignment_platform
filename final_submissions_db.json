@@ -1,0 +1,45 @@
+[
+  {
+    "assignmentId": "assign_1769261861157",
+    "studentId": "student-1",
+    "submittedAt": "2026-01-24T20:24:17.950Z",
+    "submissionPath": "/Users/sanyamagrawal/Desktop/hackiiit-2026-anchor/student_submissions/student-1/assign_1769261861157",
+    "stages": [
+      {
+        "stageId": 1,
+        "stageTitle": "Linear Regression with Regularization",
+        "status": "completed"
+      },
+      {
+        "stageId": 2,
+        "stageTitle": "K-Means Clustering",
+        "status": "completed"
+      },
+      {
+        "stageId": 3,
+        "stageTitle": "Gaussian Mixture Models",
+        "status": "completed"
+      },
+      {
+        "stageId": 4,
+        "stageTitle": "Image Segmentation",
+        "status": "completed"
+      },
+      {
+        "stageId": 5,
+        "stageTitle": "PCA",
+        "status": "completed"
+      },
+      {
+        "stageId": 6,
+        "stageTitle": "PCA + Classification",
+        "status": "completed"
+      },
+      {
+        "stageId": 7,
+        "stageTitle": "Enhancing Clustering Accuracy with Data Transformation",
+        "status": "completed"
+      }
+    ]
+  }
+]

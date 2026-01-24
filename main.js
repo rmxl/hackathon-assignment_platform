@@ -38,7 +38,15 @@ const { runPipeline } = require('./backend/parsingPipeline');
 const { setupCodeExecutionHandlers } = require('./student/code-executor');
 
 // IPC Handlers
-const { saveAssignment, getAssignments, saveSubmission, getSubmissions } = require('./backend/database');
+const {
+  saveAssignment,
+  getAssignments,
+  saveSubmission,
+  getSubmissions,
+  saveFinalSubmission,
+  getFinalSubmissions,
+  saveStudentFile
+} = require('./backend/database');
 const { suggestTask } = require('./backend/llmService');
 
 // Setup code execution
@@ -78,6 +86,20 @@ ipcMain.handle('save-submission', async (event, payload) => {
 ipcMain.handle('get-submissions', async (event, filters) => {
   const { assignmentId, studentId } = filters || {};
   return getSubmissions(assignmentId, studentId);
+});
+
+ipcMain.handle('save-final-submission', async (event, finalSubmission) => {
+  console.log('Saving final submission:', finalSubmission);
+  return saveFinalSubmission(finalSubmission);
+});
+
+ipcMain.handle('get-final-submissions', async (event, filters) => {
+  const { assignmentId, studentId } = filters || {};
+  return getFinalSubmissions(assignmentId, studentId);
+});
+
+ipcMain.handle('save-student-file', async (event, fileData) => {
+  return saveStudentFile(fileData);
 });
 
 ipcMain.handle('suggest-task', async (event, context, stageName, taskType, userInstructions) => {
