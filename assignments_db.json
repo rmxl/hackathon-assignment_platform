@@ -160,5 +160,27 @@
         ]
       }
     ]
+  },
+  {
+    "id": "assign_1769277109348",
+    "created_at": "2026-01-24T17:51:49.348Z",
+    "title": "",
+    "description": "",
+    "deadline": "",
+    "constraints": {
+      "noCopyPaste": false,
+      "noSelection": false,
+      "allowPause": true
+    },
+    "stages": [
+      {
+        "name": "Stage 1",
+        "substages": []
+      },
+      {
+        "name": "Stage ",
+        "substages": []
+      }
+    ]
   }
 ]

@@ -62,7 +62,7 @@ async function structureAssignment(fullText, apiKey) {
     }
 }
 
-async function suggestTask(assignmentContext, stageName, taskType) {
+async function suggestTask(assignmentContext, stageName, taskType, userInstructions) {
     if (!assignmentContext) return null;
 
     const apiKey = process.env.GEMINI_API_KEY;
@@ -71,6 +71,16 @@ async function suggestTask(assignmentContext, stageName, taskType) {
     const genAI = new GoogleGenerativeAI(apiKey);
     const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash-lite" });
 
+    const instructionsPrompt = userInstructions ? `SPECIFIC USER INSTRUCTIONS: "${userInstructions}". FOLLOW THESE EXACTLY.` : '';
+
+    const taskDefinitions = {
+        "debug": "Provide a code snippet with intentional bugs (syntax or logic) that the student needs to fix.",
+        "coding": "Provide a programming problem statement where the student needs to write code from scratch.",
+        "open-ended": "Provide a theoretical or conceptual question requiring a text-based explanation."
+    };
+
+    const typeDefinition = taskDefinitions[taskType] || "General coding task.";
+
     const prompt = `
     You are an expert educational coding assistant.
     Context:
@@ -78,16 +88,18 @@ async function suggestTask(assignmentContext, stageName, taskType) {
     Description: ${assignmentContext.description}
     Current Stage: ${stageName}
     Requested Task Type: ${taskType || 'Any'}
+    Type Definition: ${typeDefinition}
+    ${instructionsPrompt}
 
     Your task is to suggest a SINGLE specific, high-quality learning task or question for this stage.
     It should be relevant to the assignment's goal and the specific stage.
     IT MUST BE OF TYPE: "${taskType}".
-
+    
     Output JSON Schema:
     {
         "name": "Short, descriptive title",
         "type": "${taskType}", 
-        "value": "The actual question content, clear and actionable. If code, provide snippet or starter code.",
+        "value": "The actual question content. ${taskType === 'debug' ? 'Provide the buggy code block.' : 'Clear actionable question.'}",
         "marks": "Suggested marks (integer)"
     }
     Return ONLY the JSON object.

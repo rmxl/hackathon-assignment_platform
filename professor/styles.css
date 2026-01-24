@@ -642,6 +642,11 @@ button:not(.hamburger-btn):not(.modal-close):not(.btn-icon):not(.tab-btn) {
     align-items: center;
 }
 
+#ai-modal {
+    z-index: 2000;
+    /* Ensure it appears above the Edit Modal */
+}
+
 .modal.active {
     display: flex;
 }

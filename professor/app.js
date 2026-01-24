@@ -53,9 +53,13 @@ function updateUI() {
     prevBtn.style.opacity = currentStep === 1 ? 0.5 : 1;
 
     if (currentStep === totalSteps) {
-        nextBtn.innerText = "Finish Review";
+        nextBtn.innerText = "Next Step";
+        nextBtn.disabled = true;
+        nextBtn.style.opacity = 0.5;
     } else {
         nextBtn.innerText = "Next Step";
+        nextBtn.disabled = false;
+        nextBtn.style.opacity = 1;
     }
 
     // Update Progress Bar
@@ -98,12 +102,33 @@ window.saveTaskEdit = saveTaskEdit;
 window.closeEditModal = closeEditModal;
 window.nextStep = nextStep;
 window.prevStep = prevStep;
+window.openAIModal = openAIModal;
+window.closeAIModal = closeAIModal;
+window.submitAIRequest = submitAIRequest;
 
-// AI Helper
-async function fillWithAI() {
+// AI Helper - Step 1: Open Modal
+function fillWithAI() {
     if (!currentEditingCard) return;
 
-    const btn = document.querySelector('.modal-footer button:first-child');
+    // Pre-select the type if possible
+    const currentType = document.getElementById('edit-task-type').value;
+    document.getElementById('ai-task-type').value = currentType || 'debug';
+    document.getElementById('ai-instructions').value = '';
+
+    openAIModal();
+}
+
+function openAIModal() {
+    document.getElementById('ai-modal').classList.add('active');
+}
+
+function closeAIModal() {
+    document.getElementById('ai-modal').classList.remove('active');
+}
+
+// AI Helper - Step 2: Submit Request
+async function submitAIRequest() {
+    const btn = document.querySelector('#ai-modal .modal-footer button:last-child');
     const originalText = btn.innerText;
     btn.innerText = "Thinking...";
     btn.disabled = true;
@@ -112,16 +137,22 @@ async function fillWithAI() {
         const title = document.getElementById('assign-title').value;
         const description = document.getElementById('assign-desc').value;
         const stageName = stages[currentEditingCard.stageIndex].name;
-        const taskType = document.getElementById('edit-task-type').value;
+
+        const taskType = document.getElementById('ai-task-type').value;
+        const instructions = document.getElementById('ai-instructions').value;
 
         const context = { title, description };
-        const suggestion = await ipcRenderer.invoke('suggest-task', context, stageName, taskType);
+        const suggestion = await ipcRenderer.invoke('suggest-task', context, stageName, taskType, instructions);
 
         if (suggestion) {
+            // Populate the Edit Modal fields with the result
             document.getElementById('edit-task-name').value = suggestion.name || '';
             document.getElementById('edit-task-type').value = suggestion.type || taskType;
             document.getElementById('edit-task-desc').value = suggestion.value || '';
             document.getElementById('edit-task-marks').value = suggestion.marks || 0;
+
+            // Close AI modal, but keep Edit Modal open so user can review/save
+            closeAIModal();
         } else {
             alert("AI could not generate a suggestion.");
         }
