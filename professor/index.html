@@ -82,97 +82,99 @@
                     </div>
                 </div>
 
-            <!-- Step Content -->
-            <div class="step-content-area">
+                <!-- Step Content -->
+                <div class="step-content-area">
 
-                <!-- Step 1: Environment -->
-                <div class="step-content active" id="content-1">
-                    <h2 class="section-title">Environment & Prerequisite Readiness</h2>
-                    <div class="form-group">
-                        <label>Assignment Title</label>
-                        <input type="text" id="assign-title" placeholder="e.g., Implementing a Search Engine">
-                    </div>
-
-                    <!-- Deadline Field -->
-                    <div class="form-group">
-                        <label>Submission Deadline</label>
-                        <input type="datetime-local" id="assign-deadline"
-                            style="width: 100%; padding: 12px; background: rgba(0,0,0,0.3); border: 1px solid var(--glass-border); border-radius: 8px; color: white;">
-                    </div>
-
-                    <!-- File Upload Section -->
-                    <div class="form-group"
-                        style="border: 1px dashed var(--glass-border); padding: 20px; border-radius: 12px; text-align: center; margin-bottom: 20px;">
-                        <p style="margin-bottom: 10px; color: #aaa;">Auto-fill from PDF / Text using Gemini 2.5</p>
-
-                        <div style="margin-bottom: 10px;">
-                            <input type="password" id="gemini-api-key"
-                                placeholder="Enter Gemini API Key (Optional if .env set)"
-                                style="width: 80%; padding: 8px; border-radius: 6px; border: 1px solid var(--glass-border); background: rgba(0,0,0,0.3); color: white;">
+                    <!-- Step 1: Environment -->
+                    <div class="step-content active" id="content-1">
+                        <h2 class="section-title">Environment & Prerequisite Readiness</h2>
+                        <div class="form-group">
+                            <label>Assignment Title</label>
+                            <input type="text" id="assign-title" placeholder="e.g., Implementing a Search Engine">
                         </div>
 
-                        <input type="file" id="pdf-upload" accept=".pdf,.txt" style="display: none;">
-                        <button class="btn btn-outline" onclick="document.getElementById('pdf-upload').click()">📂
-                            Upload Assignment File</button>
-                        <p id="upload-status" style="margin-top: 10px; font-size: 12px; color: var(--accent-color);">
-                        </p>
-                    </div>
-
-                    <div class="form-group">
-                        <label>Description & Context</label>
-                        <textarea id="assign-desc" rows="4" placeholder="Describe the problem context..."></textarea>
-                    </div>
-
-                    <h3 style="margin: 15px 0; color: var(--primary-color);">Constraints & Rules</h3>
-                    <div class="toggle-group">
-                        <span class="toggle-label">Disable Copy/Paste</span>
-                        <label class="switch">
-                            <input type="checkbox" id="no-copy-paste">
-                            <span class="slider"></span>
-                        </label>
-                    </div>
-                    <div class="toggle-group">
-                        <span class="toggle-label">Disable Text Selection</span>
-                        <label class="switch">
-                            <input type="checkbox" id="no-selection">
-                            <span class="slider"></span>
-                        </label>
-                    </div>
-                    <div class="toggle-group">
-                        <span class="toggle-label">Allow "Pause" (Save & Resume)</span>
-                        <label class="switch">
-                            <input type="checkbox" id="allow-pause" checked>
-                            <span class="slider"></span>
-                        </label>
-                    </div>
-                </div>
-
-                <!-- Step 2: Design & Tasks -->
-                <div class="step-content" id="content-2">
-                    <h2 class="section-title">Design & Strategy (Questions & Tasks)</h2>
-                    <p style="color: #aaa; margin-bottom: 20px;">Review the stages and tasks extracted from the
-                        document. Add or edit as needed.</p>
-
-                    <!-- Stage Tabs -->
-                    <div class="stage-tabs" id="stage-tabs">
-                        <div class="tabs-header" id="tabs-header">
-                            <button class="tab-btn add-tab-btn" onclick="addNewStage()">+ Add Stage</button>
+                        <!-- Deadline Field -->
+                        <div class="form-group">
+                            <label>Submission Deadline</label>
+                            <input type="datetime-local" id="assign-deadline"
+                                style="width: 100%; padding: 12px; background: rgba(0,0,0,0.3); border: 1px solid var(--glass-border); border-radius: 8px; color: white;">
                         </div>
-                        <div class="tabs-content" id="tabs-content">
-                            <div class="empty-state">
-                                <p>No stages yet. Upload a file or add a stage manually.</p>
+
+                        <!-- File Upload Section -->
+                        <div class="form-group"
+                            style="border: 1px dashed var(--glass-border); padding: 20px; border-radius: 12px; text-align: center; margin-bottom: 20px;">
+                            <p style="margin-bottom: 10px; color: #aaa;">Auto-fill from PDF / Text using Gemini 2.5</p>
+
+                            <div style="margin-bottom: 10px;">
+                                <input type="password" id="gemini-api-key"
+                                    placeholder="Enter Gemini API Key (Optional if .env set)"
+                                    style="width: 80%; padding: 8px; border-radius: 6px; border: 1px solid var(--glass-border); background: rgba(0,0,0,0.3); color: white;">
+                            </div>
+
+                            <input type="file" id="pdf-upload" accept=".pdf,.txt" style="display: none;">
+                            <button class="btn btn-outline" onclick="document.getElementById('pdf-upload').click()">📂
+                                Upload Assignment File</button>
+                            <p id="upload-status"
+                                style="margin-top: 10px; font-size: 12px; color: var(--accent-color);">
+                            </p>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Description & Context</label>
+                            <textarea id="assign-desc" rows="4"
+                                placeholder="Describe the problem context..."></textarea>
+                        </div>
+
+                        <h3 style="margin: 15px 0; color: var(--primary-color);">Constraints & Rules</h3>
+                        <div class="toggle-group">
+                            <span class="toggle-label">Disable Copy/Paste</span>
+                            <label class="switch">
+                                <input type="checkbox" id="no-copy-paste">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="toggle-group">
+                            <span class="toggle-label">Disable Text Selection</span>
+                            <label class="switch">
+                                <input type="checkbox" id="no-selection">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="toggle-group">
+                            <span class="toggle-label">Allow "Pause" (Save & Resume)</span>
+                            <label class="switch">
+                                <input type="checkbox" id="allow-pause" checked>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Design & Tasks -->
+                    <div class="step-content" id="content-2">
+                        <h2 class="section-title">Design & Strategy (Questions & Tasks)</h2>
+                        <p style="color: #aaa; margin-bottom: 20px;">Review the stages and tasks extracted from the
+                            document. Add or edit as needed.</p>
+
+                        <!-- Stage Tabs -->
+                        <div class="stage-tabs" id="stage-tabs">
+                            <div class="tabs-header" id="tabs-header">
+                                <button class="tab-btn add-tab-btn" onclick="addNewStage()">+ Add Stage</button>
+                            </div>
+                            <div class="tabs-content" id="tabs-content">
+                                <div class="empty-state">
+                                    <p>No stages yet. Upload a file or add a stage manually.</p>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
+
+                <!-- Actions Footer moved outside step-content-area -->
+                <div class="actions-footer">
+                    <button class="btn btn-outline" onclick="prevStep()" id="prev-btn">Previous</button>
+                    <button class="btn btn-primary" onclick="nextStep()" id="next-btn">Next Step</button>
+                </div>
             </div>
-            
-            <!-- Actions Footer moved outside step-content-area -->
-            <div class="actions-footer">
-                <button class="btn btn-outline" onclick="prevStep()" id="prev-btn">Previous</button>
-                <button class="btn btn-primary" onclick="nextStep()" id="next-btn">Next Step</button>
-            </div>
-        </div>
         </div>
 
         <!-- View: My Assignments (Active) -->
@@ -244,7 +246,7 @@
                 <div class="form-group">
                     <label>Task Type</label>
                     <select id="edit-task-type">
-                        <option value="mcq">MCQ</option>
+                        <option value="debug">Debug</option>
                         <option value="coding">Coding</option>
                         <option value="open-ended">Open Ended</option>
                     </select>
@@ -259,6 +261,8 @@
                 </div>
             </div>
             <div class="modal-footer">
+                <button class="btn btn-outline" onclick="fillWithAI()" style="margin-right: auto;">✨ Fill with
+                    AI</button>
                 <button class="btn btn-outline" onclick="closeEditModal()">Cancel</button>
                 <button class="btn btn-primary" onclick="saveTaskEdit()">Save Changes</button>
             </div>

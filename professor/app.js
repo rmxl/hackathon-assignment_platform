@@ -1,3 +1,5 @@
+const { ipcRenderer } = require('electron'); // Ensure this is at the top
+
 // Professor Portal Logic
 let currentStep = 1;
 const totalSteps = 2;
@@ -19,7 +21,7 @@ function updateProgressBar() {
     const progressBar = document.getElementById('progress-bar');
     const progressText = document.getElementById('progress-text');
     const percentage = (currentStep / totalSteps) * 100;
-    
+
     if (progressBar) {
         progressBar.style.width = `${percentage}%`;
     }
@@ -55,7 +57,7 @@ function updateUI() {
     } else {
         nextBtn.innerText = "Next Step";
     }
-    
+
     // Update Progress Bar
     updateProgressBar();
 }
@@ -82,6 +84,56 @@ document.querySelectorAll('.step-item').forEach(item => {
     });
 });
 
+// Expose functions to global scope
+window.logout = logout;
+window.toggleSidebar = toggleSidebar;
+window.addNewStage = addNewStage;
+window.switchTab = switchTab;
+window.updateStageName = updateStageName;
+window.addTaskToCurrentStage = addTaskToCurrentStage;
+window.openEditModal = openEditModal;
+window.deleteTask = deleteTask;
+window.fillWithAI = fillWithAI;
+window.saveTaskEdit = saveTaskEdit;
+window.closeEditModal = closeEditModal;
+window.nextStep = nextStep;
+window.prevStep = prevStep;
+
+// AI Helper
+async function fillWithAI() {
+    if (!currentEditingCard) return;
+
+    const btn = document.querySelector('.modal-footer button:first-child');
+    const originalText = btn.innerText;
+    btn.innerText = "Thinking...";
+    btn.disabled = true;
+
+    try {
+        const title = document.getElementById('assign-title').value;
+        const description = document.getElementById('assign-desc').value;
+        const stageName = stages[currentEditingCard.stageIndex].name;
+        const taskType = document.getElementById('edit-task-type').value;
+
+        const context = { title, description };
+        const suggestion = await ipcRenderer.invoke('suggest-task', context, stageName, taskType);
+
+        if (suggestion) {
+            document.getElementById('edit-task-name').value = suggestion.name || '';
+            document.getElementById('edit-task-type').value = suggestion.type || taskType;
+            document.getElementById('edit-task-desc').value = suggestion.value || '';
+            document.getElementById('edit-task-marks').value = suggestion.marks || 0;
+        } else {
+            alert("AI could not generate a suggestion.");
+        }
+    } catch (e) {
+        console.error("AI Fill Error:", e);
+        alert("Error connecting to AI: " + e.message);
+    } finally {
+        btn.innerText = originalText;
+        btn.disabled = false;
+    }
+}
+
 // Dynamic Question Adding with Tabbed Interface
 function addQuestion(type, initialText = '', stageName = '', name = '', marks = 0) {
     let stageIndex = stages.findIndex(s => s.name === stageName);
@@ -92,7 +144,7 @@ function addQuestion(type, initialText = '', stageName = '', name = '', marks = 
         });
         stageIndex = stages.length - 1;
     }
-    
+
     const substage = {
         id: Date.now(),
         name: name || 'New Task',
@@ -100,7 +152,7 @@ function addQuestion(type, initialText = '', stageName = '', name = '', marks = 
         value: initialText || '',
         marks: marks || 0
     };
-    
+
     stages[stageIndex].substages.push(substage);
     renderTabs();
 }
@@ -108,19 +160,13 @@ function addQuestion(type, initialText = '', stageName = '', name = '', marks = 
 function renderTabs() {
     const tabsHeader = document.getElementById('tabs-header');
     const tabsContent = document.getElementById('tabs-content');
-    
+
     if (stages.length === 0) {
         tabsContent.innerHTML = '<div class="empty-state"><p>No stages yet. Upload a file or add a stage manually.</p></div>';
-        const addBtn = tabsHeader.querySelector('.add-tab-btn');
-        tabsHeader.innerHTML = '';
-        if (addBtn) {
-            tabsHeader.appendChild(addBtn);
-        } else {
-            tabsHeader.innerHTML = '<button class="tab-btn add-tab-btn" onclick="addNewStage()">+ Add Stage</button>';
-        }
+        tabsHeader.innerHTML = '<button class="tab-btn add-tab-btn" onclick="addNewStage()">+ Add Stage</button>';
         return;
     }
-    
+
     // Render tab buttons
     let tabsHTML = '';
     stages.forEach((stage, index) => {
@@ -133,7 +179,7 @@ function renderTabs() {
     });
     tabsHTML += '<button class="tab-btn add-tab-btn" onclick="addNewStage()">+ Add Stage</button>';
     tabsHeader.innerHTML = tabsHTML;
-    
+
     // Render active tab content
     if (stages[currentStageIndex]) {
         const stage = stages[currentStageIndex];
@@ -146,7 +192,7 @@ function renderTabs() {
                 </div>
                 <div class="stage-items">
         `;
-        
+
         if (stage.substages && stage.substages.length > 0) {
             stage.substages.forEach((sub, subIndex) => {
                 contentHTML += renderSubstageCard(sub, currentStageIndex, subIndex);
@@ -154,13 +200,13 @@ function renderTabs() {
         } else {
             contentHTML += '<p style="color: var(--text-muted); text-align: center; padding: 40px;">No tasks in this stage yet.</p>';
         }
-        
+
         contentHTML += `
                 </div>
                 <button class="add-btn" onclick="addTaskToCurrentStage()">+ Add Task</button>
             </div>
         `;
-        
+
         tabsContent.innerHTML = contentHTML;
     }
 }
@@ -171,7 +217,7 @@ function renderSubstageCard(sub, stageIndex, subIndex) {
         <div class="substage-card" data-stage="${stageIndex}" data-substage="${subIndex}">
             <div class="substage-header-prof">
                 <span class="substage-title-prof">${sub.name || 'Untitled Task'}</span>
-                <span class="substage-type-prof ${badgeClass}">${sub.type || 'task'}</span>
+                <span class="substage-type-prof ${badgeClass}">${(sub.type === 'code' ? 'coding' : sub.type) || 'task'}</span>
             </div>
             <div class="substage-body-prof">
                 <p>${sub.value || 'No description provided.'}</p>
@@ -193,15 +239,15 @@ function switchTab(index) {
 }
 
 function addNewStage() {
-    const stageName = prompt('Enter stage name:', `Stage ${stages.length + 1}`);
-    if (stageName && stageName.trim()) {
-        stages.push({
-            name: stageName.trim(),
-            substages: []
-        });
-        currentStageIndex = stages.length - 1;
-        renderTabs();
-    }
+    // window.prompt is often not supported in Electron, so we auto-generate a name
+    // Users can rename it using the input field in the tab content
+    const stageName = `Stage ${stages.length + 1}`;
+    stages.push({
+        name: stageName,
+        substages: []
+    });
+    currentStageIndex = stages.length - 1;
+    renderTabs();
 }
 
 function addTaskToCurrentStage() {
@@ -236,12 +282,12 @@ function deleteTask(stageIndex, subIndex) {
 function openEditModal(stageIndex, subIndex) {
     const task = stages[stageIndex].substages[subIndex];
     currentEditingCard = { stageIndex, subIndex };
-    
+
     document.getElementById('edit-task-name').value = task.name || '';
     document.getElementById('edit-task-type').value = task.type || 'open-ended';
     document.getElementById('edit-task-desc').value = task.value || '';
     document.getElementById('edit-task-marks').value = task.marks || 0;
-    
+
     const modal = document.getElementById('edit-modal');
     modal.classList.add('active');
 }
@@ -254,15 +300,15 @@ function closeEditModal() {
 
 function saveTaskEdit() {
     if (!currentEditingCard) return;
-    
+
     const { stageIndex, subIndex } = currentEditingCard;
     const task = stages[stageIndex].substages[subIndex];
-    
+
     task.name = document.getElementById('edit-task-name').value;
     task.type = document.getElementById('edit-task-type').value;
     task.value = document.getElementById('edit-task-desc').value;
     task.marks = parseInt(document.getElementById('edit-task-marks').value) || 0;
-    
+
     closeEditModal();
     renderTabs();
 }
@@ -325,7 +371,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                     name: stage.name,
                                     substages: []
                                 };
-                                
+
                                 if (stage.substages) {
                                     stage.substages.forEach(sub => {
                                         stageData.substages.push({
@@ -337,10 +383,10 @@ document.addEventListener('DOMContentLoaded', () => {
                                         });
                                     });
                                 }
-                                
+
                                 stages.push(stageData);
                             });
-                            
+
                             currentStageIndex = 0;
                             renderTabs();
                         } else if (data.questions) {
@@ -448,14 +494,14 @@ document.addEventListener('DOMContentLoaded', () => {
         filtered.forEach(a => {
             const card = document.createElement('div');
             card.className = 'prof-assignment-card';
-            
+
             const deadline = a.deadline ? new Date(a.deadline) : null;
             const daysLeft = deadline ? Math.ceil((deadline - now) / (1000 * 60 * 60 * 24)) : null;
             const isUrgent = daysLeft !== null && daysLeft <= 3 && daysLeft >= 0;
-            
+
             const stagesCount = a.stages ? a.stages.length : 0;
             const totalTasks = a.stages ? a.stages.reduce((sum, stage) => sum + (stage.substages ? stage.substages.length : 0), 0) : 0;
-            
+
             card.innerHTML = `
                 <div class="prof-card-header">
                     <h3 class="prof-card-title">${a.title || 'Untitled Assignment'}</h3>
@@ -515,21 +561,21 @@ document.addEventListener('DOMContentLoaded', () => {
             container.appendChild(card);
         });
     }
-    
+
     // Assignment action functions
-    window.viewAssignmentDetails = async function(id) {
+    window.viewAssignmentDetails = async function (id) {
         const assignments = await ipcRenderer.invoke('get-assignments');
         const assignment = assignments.find(a => a.id === id);
-        
+
         if (!assignment) {
             alert('Assignment not found');
             return;
         }
-        
+
         const modal = document.createElement('div');
         modal.className = 'modal active';
         modal.id = 'details-modal';
-        
+
         const stagesInfo = assignment.stages ? assignment.stages.map((stage, idx) => `
             <div style="margin-bottom: 20px; padding: 15px; background: rgba(255,255,255,0.05); border-radius: 8px;">
                 <h4 style="color: var(--primary-color); margin-bottom: 10px;">Stage ${idx + 1}: ${stage.name}</h4>
@@ -543,7 +589,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 `).join('') : '<p style="margin-left: 20px; color: #888;">No tasks</p>'}
             </div>
         `).join('') : '<p>No stages defined</p>';
-        
+
         modal.innerHTML = `
             <div class="modal-content" style="max-width: 800px; max-height: 85vh; overflow-y: auto;">
                 <div class="modal-header">
@@ -590,34 +636,34 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
             </div>
         `;
-        
+
         document.body.appendChild(modal);
     };
-    
-    window.closeDetailsModal = function() {
+
+    window.closeDetailsModal = function () {
         const modal = document.getElementById('details-modal');
         if (modal) {
             modal.remove();
         }
     };
-    
-    window.editAssignment = async function(id) {
+
+    window.editAssignment = async function (id) {
         const assignments = await ipcRenderer.invoke('get-assignments');
         const assignment = assignments.find(a => a.id === id);
-        
+
         if (!assignment) {
             alert('Assignment not found');
             return;
         }
-        
+
         document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
         document.querySelector('.nav-item').classList.add('active');
-        
+
         Object.values(views).forEach(view => {
             if (view) view.style.display = 'none';
         });
         if (views['dashboard']) views['dashboard'].style.display = 'block';
-        
+
         document.getElementById('assign-title').value = assignment.title || '';
         document.getElementById('assign-desc').value = assignment.description || '';
         if (assignment.deadline) {
@@ -626,13 +672,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 .toISOString().slice(0, 16);
             document.getElementById('assign-deadline').value = localDateTime;
         }
-        
+
         if (assignment.constraints) {
             document.getElementById('no-copy-paste').checked = assignment.constraints.noCopyPaste || false;
             document.getElementById('no-selection').checked = assignment.constraints.noSelection || false;
             document.getElementById('allow-pause').checked = assignment.constraints.allowPause !== false;
         }
-        
+
         stages = [];
         if (assignment.stages && assignment.stages.length > 0) {
             assignment.stages.forEach(stage => {
@@ -640,7 +686,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     name: stage.name,
                     substages: []
                 };
-                
+
                 if (stage.substages) {
                     stage.substages.forEach(sub => {
                         stageData.substages.push({
@@ -652,42 +698,42 @@ document.addEventListener('DOMContentLoaded', () => {
                         });
                     });
                 }
-                
+
                 stages.push(stageData);
             });
-            
+
             currentStageIndex = 0;
             renderTabs();
         }
-        
+
         currentStep = 2;
         updateUI();
-        
+
         alert('Assignment loaded for editing. Make your changes and click "Publish Assignment" to update.');
     };
-    
-    window.exportAssignment = async function(id) {
+
+    window.exportAssignment = async function (id) {
         const assignments = await ipcRenderer.invoke('get-assignments');
         const assignment = assignments.find(a => a.id === id);
-        
+
         if (!assignment) {
             alert('Assignment not found');
             return;
         }
-        
+
         const dataStr = JSON.stringify(assignment, null, 2);
         const dataBlob = new Blob([dataStr], { type: 'application/json' });
-        
+
         const url = URL.createObjectURL(dataBlob);
         const link = document.createElement('a');
         link.href = url;
         link.download = `${assignment.title.replace(/\s+/g, '_')}_${id}.json`;
-        
+
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
-        
+
         const toast = document.createElement('div');
         toast.style.cssText = `
             position: fixed;
@@ -703,7 +749,7 @@ document.addEventListener('DOMContentLoaded', () => {
         `;
         toast.textContent = `✅ Assignment exported: ${assignment.title}`;
         document.body.appendChild(toast);
-        
+
         setTimeout(() => {
             toast.style.animation = 'slideOut 0.3s ease';
             setTimeout(() => toast.remove(), 300);
@@ -741,7 +787,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         });
                     });
                 }
-                
+
                 questions.push(stageData);
             });
 

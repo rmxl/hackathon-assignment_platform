@@ -39,6 +39,7 @@ const { setupCodeExecutionHandlers } = require('./student/code-executor');
 
 // IPC Handlers
 const { saveAssignment, getAssignments, saveSubmission, getSubmissions } = require('./backend/database');
+const { suggestTask } = require('./backend/llmService');
 
 // Setup code execution
 setupCodeExecutionHandlers();
@@ -77,6 +78,10 @@ ipcMain.handle('save-submission', async (event, payload) => {
 ipcMain.handle('get-submissions', async (event, filters) => {
   const { assignmentId, studentId } = filters || {};
   return getSubmissions(assignmentId, studentId);
+});
+
+ipcMain.handle('suggest-task', async (event, context, stageName, taskType) => {
+  return suggestTask(context, stageName, taskType);
 });
 
 app.on('window-all-closed', () => {

@@ -34,7 +34,7 @@ async function structureAssignment(fullText, apiKey) {
                 "substages": [
                     {
                         "name": "Short title of the substage (e.g. 'Implement fit function')",
-                        "type": "One of: 'debug', 'open-ended', 'code'",
+                        "type": "One of: 'debug', 'open-ended', 'coding'",
                         "value": "The actual question or instruction, WITHOUT number prefixes.",
                         "marks": "Number of marks (e.g. 10) or 0 if not specified"
                     }
@@ -62,4 +62,47 @@ async function structureAssignment(fullText, apiKey) {
     }
 }
 
-module.exports = { structureAssignment };
+async function suggestTask(assignmentContext, stageName, taskType) {
+    if (!assignmentContext) return null;
+
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) return null;
+
+    const genAI = new GoogleGenerativeAI(apiKey);
+    const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash-lite" });
+
+    const prompt = `
+    You are an expert educational coding assistant.
+    Context:
+    Assignment Title: ${assignmentContext.title}
+    Description: ${assignmentContext.description}
+    Current Stage: ${stageName}
+    Requested Task Type: ${taskType || 'Any'}
+
+    Your task is to suggest a SINGLE specific, high-quality learning task or question for this stage.
+    It should be relevant to the assignment's goal and the specific stage.
+    IT MUST BE OF TYPE: "${taskType}".
+
+    Output JSON Schema:
+    {
+        "name": "Short, descriptive title",
+        "type": "${taskType}", 
+        "value": "The actual question content, clear and actionable. If code, provide snippet or starter code.",
+        "marks": "Suggested marks (integer)"
+    }
+    Return ONLY the JSON object.
+    `;
+
+    try {
+        const result = await model.generateContent(prompt);
+        const response = await result.response;
+        let text = response.text();
+        text = text.replace(/```json/g, '').replace(/```/g, '').trim();
+        return JSON.parse(text);
+    } catch (error) {
+        console.error("LLM Suggestion Error:", error);
+        return null;
+    }
+}
+
+module.exports = { structureAssignment, suggestTask };
