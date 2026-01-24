@@ -1,5 +1,6 @@
 const { app, BrowserWindow } = require('electron');
 const path = require('path');
+const { setupCodeExecutionHandlers, checkDependencies } = require('./code-executor');
 
 function createWindow() {
   const mainWindow = new BrowserWindow({
@@ -15,8 +16,16 @@ function createWindow() {
 
   mainWindow.loadFile(path.join(__dirname, 'index.html'));
   
+  // Setup code execution handlers
+  setupCodeExecutionHandlers();
+  
+  // Check available compilers/interpreters
+  checkDependencies().then(deps => {
+    console.log('Available compilers:', deps);
+  });
+  
   // Open DevTools in development
-  // mainWindow.webContents.openDevTools();
+  mainWindow.webContents.openDevTools();
 }
 
 app.whenReady().then(() => {

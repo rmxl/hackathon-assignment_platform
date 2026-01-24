@@ -320,12 +320,16 @@ function createEmptyState(icon, title, subtitle) {
 // Action handlers
 function attemptAssignment(id) {
     console.log(`Attempting assignment ${id}`);
-    // TODO: Navigate to assignment attempt page
-    alert(`Opening assignment ${id} for attempt...`);
+    // Save assignment ID to localStorage
+    localStorage.setItem('currentAssignmentId', id);
+    // Navigate to assignment workspace
+    window.location.href = 'assignment-workspace.html';
 }
 
 function viewAssignment(id) {
     console.log(`Viewing assignment ${id}`);
-    // TODO: Navigate to assignment view page
-    alert(`Opening assignment ${id} for review...`);
+    // Save assignment ID to localStorage
+    localStorage.setItem('viewAssignmentId', id);
+    // Navigate to assignment workspace in view-only mode
+    window.location.href = 'assignment-workspace.html?mode=view';
 }
