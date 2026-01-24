@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VibeCheck - Student Portal</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Sidebar Navigation -->
+    <div class="sidebar">
+        <div class="logo">
+            <h1>VibeCheck</h1>
+            <p class="tagline">Learn with Clarity</p>
+        </div>
+        
+        <nav class="nav-menu">
+            <button class="nav-item active" data-page="assignments">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                </svg>
+                <span>Assignments</span>
+            </button>
+            
+            <button class="nav-item" data-page="profile">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                </svg>
+                <span>Profile</span>
+            </button>
+        </nav>
+        
+        <div class="sidebar-footer">
+            <div class="user-info">
+                <div class="user-avatar">SA</div>
+                <div class="user-details">
+                    <p class="user-name">Student</p>
+                    <p class="user-id">2023XXXX</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <div class="main-content">
+        <!-- Assignments Page -->
+        <div id="assignments-page" class="page active">
+            <header class="page-header">
+                <h2 class="page-title">My Assignments</h2>
+                <div class="header-stats">
+                    <div class="stat-card">
+                        <span class="stat-value" id="current-count">0</span>
+                        <span class="stat-label">Current</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-value" id="upcoming-count">0</span>
+                        <span class="stat-label">Upcoming</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-value" id="completed-count">0</span>
+                        <span class="stat-label">Completed</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Assignment Tabs -->
+            <div class="tabs">
+                <button class="tab active" data-tab="current">Current</button>
+                <button class="tab" data-tab="upcoming">Upcoming</button>
+                <button class="tab" data-tab="past">Past</button>
+            </div>
+
+            <!-- Current Assignments -->
+            <div id="current-tab" class="tab-content active">
+                <div class="assignments-grid" id="current-assignments">
+                    <!-- Dynamic content will be inserted here -->
+                </div>
+            </div>
+
+            <!-- Upcoming Assignments -->
+            <div id="upcoming-tab" class="tab-content">
+                <div class="assignments-grid" id="upcoming-assignments">
+                    <!-- Dynamic content will be inserted here -->
+                </div>
+            </div>
+
+            <!-- Past Assignments -->
+            <div id="past-tab" class="tab-content">
+                <div class="assignments-grid" id="past-assignments">
+                    <!-- Dynamic content will be inserted here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Profile Page -->
+        <div id="profile-page" class="page">
+            <header class="page-header">
+                <h2 class="page-title">My Profile</h2>
+            </header>
+
+            <div class="profile-container">
+                <div class="profile-card">
+                    <div class="profile-header">
+                        <div class="profile-avatar-large">SA</div>
+                        <h3 class="profile-name">Sanyam Agrawal</h3>
+                        <p class="profile-email">sanyam.agrawal@iiit.ac.in</p>
+                    </div>
+
+                    <div class="profile-info">
+                        <div class="info-group">
+                            <h4>Personal Information</h4>
+                            <div class="info-row">
+                                <span class="info-label">Student ID:</span>
+                                <span class="info-value">2023XXXX</span>
+                            </div>
+                            <div class="info-row">
+                                <span class="info-label">Program:</span>
+                                <span class="info-value">B.Tech Computer Science</span>
+                            </div>
+                            <div class="info-row">
+                                <span class="info-label">Year:</span>
+                                <span class="info-value">2nd Year</span>
+                            </div>
+                            <div class="info-row">
+                                <span class="info-label">Section:</span>
+                                <span class="info-value">A</span>
+                            </div>
+                        </div>
+
+                        <div class="info-group">
+                            <h4>Academic Performance</h4>
+                            <div class="info-row">
+                                <span class="info-label">CGPA:</span>
+                                <span class="info-value">8.5</span>
+                            </div>
+                            <div class="info-row">
+                                <span class="info-label">Total Credits:</span>
+                                <span class="info-value">64</span>
+                            </div>
+                            <div class="info-row">
+                                <span class="info-label">Assignments Completed:</span>
+                                <span class="info-value">24</span>
+                            </div>
+                            <div class="info-row">
+                                <span class="info-label">Average Score:</span>
+                                <span class="info-value">85%</span>
+                            </div>
+                        </div>
+
+                        <div class="info-group">
+                            <h4>Current Courses</h4>
+                            <div class="courses-list">
+                                <div class="course-tag">Distributed Systems</div>
+                                <div class="course-tag">Operating Systems</div>
+                                <div class="course-tag">Machine Learning</div>
+                                <div class="course-tag">Design & Analysis of Algorithms</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="profile-stats">
+                    <div class="stat-box">
+                        <h4>Activity Overview</h4>
+                        <div class="activity-chart">
+                            <div class="activity-item">
+                                <span class="activity-label">This Week</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 75%"></div>
+                                </div>
+                                <span class="activity-value">3/4 completed</span>
+                            </div>
+                            <div class="activity-item">
+                                <span class="activity-label">This Month</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 60%"></div>
+                                </div>
+                                <span class="activity-value">12/20 completed</span>
+                            </div>
+                            <div class="activity-item">
+                                <span class="activity-label">Overall Progress</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 85%"></div>
+                                </div>
+                                <span class="activity-value">24/28 completed</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="stat-box">
+                        <h4>Recent Achievements</h4>
+                        <div class="achievements-list">
+                            <div class="achievement">
+                                <div class="achievement-icon">🏆</div>
+                                <div class="achievement-info">
+                                    <p class="achievement-title">Perfect Score</p>
+                                    <p class="achievement-desc">Scored 100% in DSA Assignment</p>
+                                </div>
+                            </div>
+                            <div class="achievement">
+                                <div class="achievement-icon">⚡</div>
+                                <div class="achievement-info">
+                                    <p class="achievement-title">Speed Demon</p>
+                                    <p class="achievement-desc">Completed 5 assignments early</p>
+                                </div>
+                            </div>
+                            <div class="achievement">
+                                <div class="achievement-icon">🎯</div>
+                                <div class="achievement-info">
+                                    <p class="achievement-title">Consistency</p>
+                                    <p class="achievement-desc">10 week streak maintained</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

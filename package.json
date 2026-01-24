@@ -1,0 +1,26 @@
+{
+  "name": "hackiiit_26",
+  "version": "1.0.0",
+  "description": "Hackathon",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "start:student": "electron ./student/main.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ARK3105/HACKIIIT_26.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/ARK3105/HACKIIIT_26/issues"
+  },
+  "homepage": "https://github.com/ARK3105/HACKIIIT_26#readme",
+  "devDependencies": {
+    "electron": "^40.0.0"
+  }
+}
