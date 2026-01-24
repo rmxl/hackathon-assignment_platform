@@ -1,144 +1,44 @@
 [
   {
-    "studentId": "student-1",
     "assignmentId": "assign_1769261861157",
-    "submittedAt": "2026-01-24T16:52:41.686Z",
+    "studentId": "student-1",
+    "submittedAt": "2026-01-24T20:24:17.950Z",
+    "submissionPath": "/Users/sanyamagrawal/Desktop/hackiiit-2026-anchor/student_submissions/student-1/assign_1769261861157",
     "stages": [
       {
         "stageId": 1,
         "stageTitle": "Linear Regression with Regularization",
-        "status": "completed",
-        "vivaAnswers": [
-          {
-            "questionId": 2,
-            "question": "Comment on performance improvement from regularization. Which overall experimental setup (degree, regularizer) yielded the best test performance?",
-            "answer": "dfd",
-            "keywords": []
-          },
-          {
-            "questionId": 3,
-            "question": "For the best setup using L1 regularization, which features had non-zero weights? List the most important predictors for GPA. Repeat the same with L2 regularization. Comment on the differences.",
-            "answer": "ddf",
-            "keywords": []
-          }
-        ],
-        "code": {
-          "main.cpp": ""
-        }
+        "status": "completed"
       },
       {
         "stageId": 2,
         "stageTitle": "K-Means Clustering",
-        "status": "completed",
-        "vivaAnswers": [
-          {
-            "questionId": 2,
-            "question": "Use the Elbow Method and Silhouette Method to determine the optimal number of clusters for the given dataset. For the Elbow Method, vary the value of k and plot the Within-Cluster Sum of Squares (WCSS) against k. Comment on the optimal value of k. For the Silhouette Method, plot the average silhouette score for each k and choose the value of k that maximizes the silhouette score. What can you say about the clusters obtained at the optimal value?",
-            "answer": "dfhdh",
-            "keywords": []
-          }
-        ],
-        "code": {
-          "main.cpp": "dbdfbd"
-        }
+        "status": "completed"
       },
       {
         "stageId": 3,
         "stageTitle": "Gaussian Mixture Models",
-        "status": "completed",
-        "vivaAnswers": [
-          {
-            "questionId": 2,
-            "question": "Use BIC (Bayesian Information Criterion) and Silhouette Method to determine the optimal number of clusters for the given dataset. For BIC, vary the value of k and plot the BIC against k. Comment on the optimal value of k. For the Silhouette Method, plot the average silhouette score for each k. Comment on the optimal value of k.",
-            "answer": "evkeevv dfvkjdvvd dfnvdv. v",
-            "keywords": []
-          }
-        ],
-        "code": {
-          "main.cpp": "dbdfbd"
-        }
+        "status": "completed"
       },
       {
         "stageId": 4,
         "stageTitle": "Image Segmentation",
-        "status": "completed",
-        "vivaAnswers": [
-          {
-            "questionId": 1,
-            "question": "Image Segmentation",
-            "answer": "jvsdvndvkv",
-            "keywords": []
-          }
-        ],
-        "code": {
-          "main.cpp": "dbdfbd"
-        }
+        "status": "completed"
       },
       {
         "stageId": 5,
         "stageTitle": "PCA",
-        "status": "completed",
-        "vivaAnswers": [
-          {
-            "questionId": 1,
-            "question": "PCA",
-            "answer": "vbdvdv",
-            "keywords": []
-          }
-        ],
-        "code": {
-          "main.cpp": "dbdfbd"
-        }
+        "status": "completed"
       },
       {
         "stageId": 6,
         "stageTitle": "PCA + Classification",
-        "status": "completed",
-        "vivaAnswers": [
-          {
-            "questionId": 4,
-            "question": "Create a single plot to visualize the relationship between the number of principal components and the classification accuracy for each value of k. Based on your graph, briefly discuss your findings. How does the number of principal components affect the accuracy of the KNN classifier? How does the choice of k influence this relationship? Is there a point of diminishing returns where adding more components does not significantly improve accuracy?",
-            "answer": "vfdbfbvdd",
-            "keywords": []
-          }
-        ],
-        "code": {
-          "main.cpp": "dbdfbd"
-        }
+        "status": "completed"
       },
       {
         "stageId": 7,
         "stageTitle": "Enhancing Clustering Accuracy with Data Transformation",
-        "status": "completed",
-        "vivaAnswers": [
-          {
-            "questionId": 1,
-            "question": "X_modified.npy: Array of 1,000 altered MNIST digit images of shape (1000, 28, 28). y_true.npy: Ground truth digit labels of shape (1000,).",
-            "answer": "sdvsvsd",
-            "keywords": []
-          },
-          {
-            "questionId": 2,
-            "question": "Provide a clear description of the observed differences between the modified dataset and standard MNIST. Propose a suitable transformation technique that addresses these differences, with justification.",
-            "answer": "dvdvb",
-            "keywords": []
-          },
-          {
-            "questionId": 3,
-            "question": "Compare clustering performance before and after applying your transformation, using an evaluation metric of your choice.",
-            "answer": "",
-            "keywords": []
-          },
-          {
-            "questionId": 4,
-            "question": "Provide a concise analysis explaining why the transformation improved clustering outcomes.",
-            "answer": "",
-            "keywords": []
-          }
-        ],
-        "code": {
-          "main.cpp": "dbdfbd"
-        }
+        "status": "completed"
       }
     ]
   }

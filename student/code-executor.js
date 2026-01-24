@@ -18,6 +18,48 @@ function setupCodeExecutionHandlers() {
             event.reply('code-output', { error: error.message });
         }
     });
+    
+    // Handle terminal commands
+    ipcMain.on('run-terminal-command', async (event, data) => {
+        const { command, type } = data;
+        
+        try {
+            const result = await executeShellCommand(command);
+            event.reply('terminal-output', { output: result });
+        } catch (error) {
+            event.reply('terminal-output', { error: error.message });
+        }
+    });
+}
+
+// Execute shell command for terminal
+async function executeShellCommand(command) {
+    return new Promise((resolve, reject) => {
+        exec(command, { 
+            timeout: 30000,  // 30 second timeout
+            maxBuffer: 1024 * 1024,  // 1MB buffer
+            shell: true
+        }, (error, stdout, stderr) => {
+            if (error) {
+                if (error.killed) {
+                    reject(new Error('Command timed out (30 seconds limit)'));
+                } else if (stderr) {
+                    reject(new Error(stderr));
+                } else {
+                    reject(new Error(error.message));
+                }
+                return;
+            }
+            
+            if (stderr && !stdout) {
+                // Some commands write to stderr but aren't errors
+                resolve(stderr);
+                return;
+            }
+            
+            resolve(stdout || 'Command executed successfully (no output)');
+        });
+    });
 }
 
 // Execute code based on language

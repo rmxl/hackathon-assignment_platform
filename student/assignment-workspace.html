@@ -133,6 +133,52 @@
         </div>
     </div>
 
+    <!-- Integrated Terminal Panel -->
+    <div class="terminal-panel" id="terminal-panel">
+        <div class="terminal-header">
+            <div class="terminal-tabs">
+                <button class="terminal-tab active" data-terminal="1">Terminal 1</button>
+                <button class="terminal-new-tab" onclick="createNewTerminal()" title="New Terminal">+</button>
+            </div>
+            <div class="terminal-controls">
+                <button class="terminal-control-btn" onclick="clearTerminal()" title="Clear Terminal">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6h14z"/>
+                    </svg>
+                </button>
+                <button class="terminal-control-btn" onclick="toggleTerminalSize()" title="Maximize/Minimize">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3"/>
+                    </svg>
+                </button>
+                <button class="terminal-control-btn" onclick="toggleTerminal()" title="Close Terminal">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <div class="terminal-body" id="terminal-body">
+            <div class="terminal-output" id="terminal-output"></div>
+            <div class="terminal-input-line">
+                <span class="terminal-prompt">$</span>
+                <input type="text" class="terminal-input" id="terminal-input" 
+                    placeholder="Type command and press Enter..." 
+                    autocomplete="off" 
+                    spellcheck="false">
+            </div>
+        </div>
+    </div>
+
+    <!-- Terminal Toggle Button (fixed at bottom) -->
+    <button class="terminal-toggle-btn" id="terminal-toggle-btn" onclick="toggleTerminal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="4 17 10 11 4 5"/>
+            <line x1="12" y1="19" x2="20" y2="19"/>
+        </svg>
+        <span>Terminal</span>
+    </button>
+
     <!-- CodeMirror scripts -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>

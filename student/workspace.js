@@ -891,13 +891,323 @@ function closeModal(modalId) {
 }
 
 // ============================================================================
+// INTEGRATED TERMINAL
+// ============================================================================
+
+let terminalHistory = [];
+let historyIndex = -1;
+let terminalCount = 1;
+
+function initTerminal() {
+    const terminalInput = document.getElementById('terminal-input');
+    const terminalOutput = document.getElementById('terminal-output');
+    
+    if (!terminalInput) return;
+    
+    // Show welcome message
+    appendTerminalLine('Welcome to VibeCheck Terminal', 'info');
+    appendTerminalLine('Type commands and press Enter to execute.', 'info');
+    appendTerminalLine('Type "help" for available commands.', 'info');
+    appendTerminalLine('', 'output');
+    
+    // Handle Enter key
+    terminalInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            const command = terminalInput.value.trim();
+            if (command) {
+                executeTerminalCommand(command);
+                terminalHistory.push(command);
+                historyIndex = terminalHistory.length;
+            }
+            terminalInput.value = '';
+        } else if (e.key === 'ArrowUp') {
+            // Navigate history up
+            if (historyIndex > 0) {
+                historyIndex--;
+                terminalInput.value = terminalHistory[historyIndex];
+            }
+            e.preventDefault();
+        } else if (e.key === 'ArrowDown') {
+            // Navigate history down
+            if (historyIndex < terminalHistory.length - 1) {
+                historyIndex++;
+                terminalInput.value = terminalHistory[historyIndex];
+            } else {
+                historyIndex = terminalHistory.length;
+                terminalInput.value = '';
+            }
+            e.preventDefault();
+        }
+    });
+    
+    // Setup IPC listener for terminal output
+    if (ipcRenderer) {
+        ipcRenderer.removeAllListeners('terminal-output');
+        ipcRenderer.on('terminal-output', (event, data) => {
+            if (data.error) {
+                appendTerminalLine(data.error, 'error');
+            } else if (data.output) {
+                appendTerminalLine(data.output, 'output');
+            }
+        });
+    }
+}
+
+function toggleTerminal() {
+    const terminalPanel = document.getElementById('terminal-panel');
+    const toggleBtn = document.getElementById('terminal-toggle-btn');
+    const workspaceContainer = document.querySelector('.workspace-container');
+    
+    if (!terminalPanel) return;
+    
+    const isOpen = terminalPanel.classList.contains('open');
+    
+    if (isOpen) {
+        terminalPanel.classList.remove('open');
+        toggleBtn.classList.remove('hidden');
+        workspaceContainer.classList.remove('terminal-open');
+    } else {
+        terminalPanel.classList.add('open');
+        toggleBtn.classList.add('hidden');
+        workspaceContainer.classList.add('terminal-open');
+        // Focus input
+        document.getElementById('terminal-input')?.focus();
+    }
+}
+
+function toggleTerminalSize() {
+    const terminalPanel = document.getElementById('terminal-panel');
+    const workspaceContainer = document.querySelector('.workspace-container');
+    
+    if (!terminalPanel) return;
+    
+    const isMaximized = terminalPanel.classList.contains('maximized');
+    
+    if (isMaximized) {
+        terminalPanel.classList.remove('maximized');
+        workspaceContainer.classList.remove('terminal-maximized');
+        workspaceContainer.classList.add('terminal-open');
+    } else {
+        terminalPanel.classList.add('maximized');
+        workspaceContainer.classList.add('terminal-maximized');
+        workspaceContainer.classList.remove('terminal-open');
+    }
+}
+
+function clearTerminal() {
+    const terminalOutput = document.getElementById('terminal-output');
+    if (terminalOutput) {
+        terminalOutput.innerHTML = '';
+        appendTerminalLine('Terminal cleared.', 'info');
+    }
+}
+
+function appendTerminalLine(text, type = 'output') {
+    const terminalOutput = document.getElementById('terminal-output');
+    if (!terminalOutput) return;
+    
+    const line = document.createElement('div');
+    line.className = `terminal-line ${type}`;
+    line.textContent = text;
+    terminalOutput.appendChild(line);
+    
+    // Auto-scroll to bottom
+    terminalOutput.scrollTop = terminalOutput.scrollHeight;
+}
+
+function executeTerminalCommand(command) {
+    // Echo the command
+    appendTerminalLine(`$ ${command}`, 'command');
+    
+    // Handle built-in commands
+    const cmd = command.toLowerCase().split(' ')[0];
+    const args = command.substring(cmd.length).trim();
+    
+    switch (cmd) {
+        case 'help':
+            showTerminalHelp();
+            return;
+        case 'clear':
+        case 'cls':
+            clearTerminal();
+            return;
+        case 'pwd':
+            appendTerminalLine(getWorkingDirectory(), 'output');
+            return;
+        case 'ls':
+        case 'dir':
+            listFiles();
+            return;
+        case 'python':
+        case 'python3':
+            if (args) {
+                runPythonCommand(args);
+            } else {
+                appendTerminalLine('Usage: python <script.py> or python -c "code"', 'info');
+            }
+            return;
+        case 'node':
+            if (args) {
+                runNodeCommand(args);
+            } else {
+                appendTerminalLine('Usage: node <script.js> or node -e "code"', 'info');
+            }
+            return;
+        case 'run':
+            runCurrentFile();
+            return;
+        case 'save':
+            saveAllWork();
+            return;
+        default:
+            // Send to main process for execution
+            runShellCommand(command);
+    }
+}
+
+function showTerminalHelp() {
+    const helpText = [
+        '╔════════════════════════════════════════╗',
+        '║        VIBECHECK TERMINAL HELP         ║',
+        '╠════════════════════════════════════════╣',
+        '║ Built-in Commands:                     ║',
+        '║   help        - Show this help         ║',
+        '║   clear/cls   - Clear terminal         ║',
+        '║   pwd         - Print working dir      ║',
+        '║   ls/dir      - List files             ║',
+        '║   run         - Run current file       ║',
+        '║   save        - Save all work          ║',
+        '║                                        ║',
+        '║ Language Commands:                     ║',
+        '║   python <file.py>                     ║',
+        '║   python -c "print(\'hello\')"          ║',
+        '║   node <file.js>                       ║',
+        '║   node -e "console.log(\'hi\')"         ║',
+        '║                                        ║',
+        '║ Keyboard Shortcuts:                    ║',
+        '║   ↑/↓         - Command history        ║',
+        '║   Ctrl+L      - Clear terminal         ║',
+        '╚════════════════════════════════════════╝'
+    ];
+    helpText.forEach(line => appendTerminalLine(line, 'info'));
+}
+
+function getWorkingDirectory() {
+    if (assignmentData && fileManager) {
+        return `/student_submissions/${getStudentId()}/assign_${assignmentData.id}`;
+    }
+    return '/workspace';
+}
+
+function listFiles() {
+    if (!fileManager) {
+        appendTerminalLine('File manager not initialized', 'error');
+        return;
+    }
+    
+    const stage = assignmentData.stages[currentStageIndex];
+    if (!stage) return;
+    
+    appendTerminalLine(`Stage ${stage.id}: ${stage.title}`, 'info');
+    
+    stage.tasks.forEach(task => {
+        if (task.type === 'code' || task.type === 'coding') {
+            const files = fileManager.getAllFiles(stage.id, task.id);
+            if (files && files.length > 0) {
+                files.forEach(file => {
+                    appendTerminalLine(`  📄 ${file.fileName}`, 'output');
+                });
+            }
+        }
+    });
+}
+
+function runPythonCommand(args) {
+    if (!ipcRenderer) {
+        appendTerminalLine('Shell execution not available', 'error');
+        return;
+    }
+    
+    // Check if running inline code with -c flag
+    if (args.startsWith('-c ')) {
+        const code = args.substring(3).replace(/^["']|["']$/g, '');
+        ipcRenderer.send('run-terminal-command', {
+            command: `python3 -c "${code}"`,
+            type: 'python'
+        });
+    } else {
+        ipcRenderer.send('run-terminal-command', {
+            command: `python3 ${args}`,
+            type: 'python'
+        });
+    }
+}
+
+function runNodeCommand(args) {
+    if (!ipcRenderer) {
+        appendTerminalLine('Shell execution not available', 'error');
+        return;
+    }
+    
+    if (args.startsWith('-e ')) {
+        const code = args.substring(3).replace(/^["']|["']$/g, '');
+        ipcRenderer.send('run-terminal-command', {
+            command: `node -e "${code}"`,
+            type: 'node'
+        });
+    } else {
+        ipcRenderer.send('run-terminal-command', {
+            command: `node ${args}`,
+            type: 'node'
+        });
+    }
+}
+
+function runShellCommand(command) {
+    if (!ipcRenderer) {
+        appendTerminalLine('Shell execution not available (not in Electron)', 'error');
+        return;
+    }
+    
+    ipcRenderer.send('run-terminal-command', { command, type: 'shell' });
+}
+
+function runCurrentFile() {
+    const stage = assignmentData.stages[currentStageIndex];
+    if (!stage) return;
+    
+    // Find first coding task
+    const codingTask = stage.tasks.find(t => t.type === 'code' || t.type === 'coding');
+    if (codingTask) {
+        runTaskCode(stage.id, codingTask.id);
+        appendTerminalLine('Running code from editor...', 'info');
+    } else {
+        appendTerminalLine('No code file to run in current stage', 'error');
+    }
+}
+
+function saveAllWork() {
+    saveWork();
+    appendTerminalLine('All work saved!', 'success');
+}
+
+function createNewTerminal() {
+    terminalCount++;
+    appendTerminalLine(`Terminal ${terminalCount} would be created (multi-terminal not yet implemented)`, 'info');
+}
+
+// ============================================================================
 // INITIALIZATION
 // ============================================================================
 
 if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initWorkspace);
+    document.addEventListener('DOMContentLoaded', () => {
+        initWorkspace();
+        initTerminal();
+    });
 } else {
     initWorkspace();
+    initTerminal();
 }
 
 // Cleanup on unload
