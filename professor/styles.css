@@ -685,6 +685,11 @@ button:not(.hamburger-btn):not(.modal-close):not(.btn-icon):not(.tab-btn) {
     animation: fadeIn 0.3s ease;
 }
 
+#ai-modal {
+    z-index: 2000;
+    /* Ensure it appears above the Edit Modal */
+}
+
 .modal.active {
     display: flex;
 }

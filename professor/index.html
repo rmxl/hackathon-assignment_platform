@@ -231,6 +231,35 @@
 
     </main>
 
+    <!-- AI Generator Modal -->
+    <div class="modal" id="ai-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="ai-modal-title">AI Task Generator</h3>
+                <button class="modal-close" onclick="closeAIModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Category</label>
+                    <select id="ai-task-type">
+                        <option value="debug">Debug</option>
+                        <option value="coding">Coding</option>
+                        <option value="open-ended">Open Ended</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Instructions (Optional)</label>
+                    <textarea id="ai-instructions" rows="4"
+                        placeholder="Describe the kind of question you want (e.g., 'Create a tricky case for sorting')"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="closeAIModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="submitAIRequest()">✨ Generate</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Edit Modal -->
     <div class="modal" id="edit-modal">
         <div class="modal-content">

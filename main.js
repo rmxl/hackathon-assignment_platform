@@ -80,8 +80,8 @@ ipcMain.handle('get-submissions', async (event, filters) => {
   return getSubmissions(assignmentId, studentId);
 });
 
-ipcMain.handle('suggest-task', async (event, context, stageName, taskType) => {
-  return suggestTask(context, stageName, taskType);
+ipcMain.handle('suggest-task', async (event, context, stageName, taskType, userInstructions) => {
+  return suggestTask(context, stageName, taskType, userInstructions);
 });
 
 app.on('window-all-closed', () => {

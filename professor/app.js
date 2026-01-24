@@ -53,9 +53,13 @@ function updateUI() {
     prevBtn.style.opacity = currentStep === 1 ? 0.5 : 1;
 
     if (currentStep === totalSteps) {
-        nextBtn.innerText = "Finish Review";
+        nextBtn.innerText = "Next Step";
+        nextBtn.disabled = true;
+        nextBtn.style.opacity = 0.5;
     } else {
         nextBtn.innerText = "Next Step";
+        nextBtn.disabled = false;
+        nextBtn.style.opacity = 1;
     }
 
     // Update Progress Bar
@@ -100,6 +104,9 @@ window.saveTaskEdit = saveTaskEdit;
 window.closeEditModal = closeEditModal;
 window.nextStep = nextStep;
 window.prevStep = prevStep;
+window.openAIModal = openAIModal;
+window.closeAIModal = closeAIModal;
+window.submitAIRequest = submitAIRequest;
 
 // AI Helper - Open Prompt Modal
 function fillWithAI() {
@@ -164,7 +171,9 @@ async function generateWithAI() {
         const title = document.getElementById('assign-title').value;
         const description = document.getElementById('assign-desc').value;
         const stageName = stages[currentEditingCard.stageIndex].name;
-        const taskType = document.getElementById('edit-task-type').value;
+
+        const taskType = document.getElementById('ai-task-type').value;
+        const instructions = document.getElementById('ai-instructions').value;
 
         // Send custom prompt to AI
         const aiContext = {
@@ -179,6 +188,7 @@ async function generateWithAI() {
         const suggestion = await ipcRenderer.invoke('suggest-task', aiContext, stageName, taskType);
 
         if (suggestion) {
+            // Populate the Edit Modal fields with the result
             document.getElementById('edit-task-name').value = suggestion.name || '';
             document.getElementById('edit-task-type').value = suggestion.type || taskType;
             document.getElementById('edit-task-desc').value = suggestion.value || '';
