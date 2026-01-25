@@ -764,18 +764,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
                 
                 <div class="prof-card-footer">
-                    <button class="prof-btn prof-btn-primary" onclick="viewAssignmentDetails('${a.id}')">
-                        <span>📊</span> View Details
+                    <button class="prof-btn prof-btn-primary" onclick="viewSubmissions('${a.id}')">
+                        <span>🎓</span> ${filter === 'active' ? 'View Submissions' : 'Grade'}
                     </button>
                     ${filter === 'active' ? `
                         <button class="prof-btn prof-btn-secondary" onclick="editAssignment('${a.id}')">
                             <span>✏️</span> Edit
                         </button>
-                    ` : `
-                        <button class="prof-btn prof-btn-primary" style="background: var(--gradient-purple);" onclick="viewSubmissions('${a.id}')">
-                            <span>🎓</span> Grade
-                        </button>
-                    `}
+                    ` : ''}
                     <button class="prof-btn prof-btn-secondary" onclick="exportAssignment('${a.id}')">
                         <span>💾</span> Export
                     </button>
@@ -913,8 +909,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const submissionStages = submission.stages || [];
 
         assignmentStages.forEach((stage, sIdx) => {
-            // Find corresponding stage in submission
-            const subStage = submissionStages.find(s => s.stageId === stage.id) || submissionStages[sIdx];
+            // Find corresponding stage in submission by matching stageId (1-based)
+            const subStage = submissionStages.find(s => s.stageId === (sIdx + 1));
 
             // Calculate max marks for stage
             const maxMarks = (stage.substages || []).reduce((acc, t) => acc + (t.marks || 0), 0);
@@ -926,17 +922,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="grading-nav-type">Max: ${maxMarks} pts</div>
             `;
 
-            navItem.onclick = () => loadGradingStage(stage, subStage, navItem);
+            navItem.onclick = () => loadGradingStage(stage, subStage, navItem, sIdx + 1);
             navContainer.appendChild(navItem);
 
             // Load first stage by default
             if (sIdx === 0) {
-                loadGradingStage(stage, subStage, navItem);
+                loadGradingStage(stage, subStage, navItem, sIdx + 1);
             }
         });
     };
 
-    function loadGradingStage(stage, subStage, navItem) {
+    function loadGradingStage(stage, subStage, navItem, stageIndex) {
         // Highlight active
         document.querySelectorAll('.grading-nav-item').forEach(el => el.classList.remove('active'));
         if (navItem) navItem.classList.add('active');
@@ -952,11 +948,46 @@ document.addEventListener('DOMContentLoaded', () => {
         // Render Tasks
         const tasks = stage.substages || [];
         tasks.forEach((task, tIdx) => {
-            // Find student answer
+            // Find student answer from submission data
             let studentAnswer = 'No answer provided.';
-            if (subStage && subStage.tasks) {
-                const tAns = subStage.tasks.find(t => t.taskId === task.id) || subStage.tasks[tIdx];
-                if (tAns) studentAnswer = tAns.value || tAns.code || studentAnswer;
+            const taskId = tIdx + 1; // Task IDs are 1-based
+            
+            console.log(`Task ${taskId} (${task.name}):`, {
+                type: task.type,
+                subStage: subStage,
+                hasVivaAnswers: subStage?.vivaAnswers ? 'yes' : 'no',
+                hasCode: subStage?.code ? 'yes' : 'no'
+            });
+            
+            if (subStage) {
+                // Check for viva answers (open-ended questions)
+                if (subStage.vivaAnswers && Array.isArray(subStage.vivaAnswers)) {
+                    const vivaAnswer = subStage.vivaAnswers.find(a => a.taskId === taskId);
+                    if (vivaAnswer && vivaAnswer.answer) {
+                        studentAnswer = vivaAnswer.answer;
+                        console.log(`  -> Found viva answer (${studentAnswer.length} chars)`);
+                    }
+                }
+                
+                // Check for code submissions
+                if (subStage.code && typeof subStage.code === 'object') {
+                    const codeData = subStage.code[taskId];
+                    console.log(`  -> Checking code for taskId ${taskId}:`, codeData);
+                    if (codeData && typeof codeData === 'object') {
+                        // Code is stored as {filename: code}
+                        const codeEntries = Object.entries(codeData);
+                        if (codeEntries.length > 0) {
+                            // Store filename for language detection
+                            task._studentCodeFile = codeEntries[0][0];
+                            
+                            // Combine all files if multiple
+                            studentAnswer = codeEntries.map(([filename, code]) => 
+                                codeEntries.length > 1 ? `// File: ${filename}\n${code}` : code
+                            ).join('\n\n');
+                            console.log(`  -> Found code (${studentAnswer.length} chars)`);
+                        }
+                    }
+                }
             }
 
             // Render Task View (Read Only)
@@ -965,36 +996,33 @@ document.addEventListener('DOMContentLoaded', () => {
             taskDiv.style.marginBottom = "30px";
 
             let answerHtml = '';
-            if (task.type === 'code') {
+            if (task.type === 'code' || task.type === 'coding') {
                 // Generate unique IDs for this task's terminal
-                const terminalId = `term-${stage.id || tIdx}-${task.id || tIdx}`;
-                const statusId = `status-${stage.id || tIdx}-${task.id || tIdx}`;
-
-                // Escape code for passing to function using a safer approach
-                // We'll leave the code as is for display but use a pointer for execution
-                window[`code_${terminalId}`] = studentAnswer;
+                const terminalId = `term-${stageIndex}-${taskId}`;
+                const statusId = `status-${stageIndex}-${taskId}`;
+                const codeEditorId = `code-editor-${stageIndex}-${taskId}`;
 
                 answerHtml = `
                     <div class="answer-section">
                         <div style="display:flex; justify-content:space-between; margin-bottom:10px; align-items:center;">
-                            <span style="color:#aaa;">Student Code:</span>
-                            <button class="btn btn-sm btn-primary" style="padding: 4px 12px; font-size: 0.8rem;" 
-                                onclick="runStudentCode(window['code_${terminalId}'], '${terminalId}', '${statusId}')">
-                                 ▶️ Run Code
+                            <span style="color:#aaa; font-weight: 500;">Student Code:</span>
+                            <button class="btn btn-sm btn-primary" style="padding: 6px 16px; font-size: 0.85rem; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none; border-radius: 6px; cursor: pointer; transition: transform 0.2s;" 
+                                onmouseover="this.style.transform='scale(1.05)'" 
+                                onmouseout="this.style.transform='scale(1)'"
+                                onclick="runStudentCode_${stageIndex}_${taskId}()">
+                                ▶️ Run Code
                             </button>
                         </div>
-                        <div class="code-block" style="background:#111; padding:15px; border-radius:6px; overflow:auto; margin-bottom:0; border-bottom-left-radius: 0; border-bottom-right-radius: 0;">
-                            <pre><code>${studentAnswer.replace(/</g, '&lt;')}</code></pre>
-                        </div>
+                        <div id="${codeEditorId}" style="border: 1px solid #333; border-radius: 8px 8px 0 0; overflow: hidden;"></div>
                         
                         <!-- Terminal Area -->
-                        <div style="background: #1e1e1e; border: 1px solid #333; border-top: none; border-radius: 0 0 6px 6px; padding: 10px; font-family: 'Fira Code', monospace; font-size: 0.9rem;">
-                            <div style="display: flex; justify-content: space-between; border-bottom: 1px solid #333; padding-bottom: 5px; margin-bottom: 5px;">
-                                <span style="color: #888; font-size: 0.8rem;">TERMINAL OUTPUT</span>
-                                <span id="${statusId}" style="color: #666; font-size: 0.8rem;">Ready</span>
+                        <div style="background: #1e1e1e; border: 1px solid #333; border-top: none; border-radius: 0 0 8px 8px; padding: 12px; font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace; font-size: 0.9rem;">
+                            <div style="display: flex; justify-content: space-between; border-bottom: 1px solid #333; padding-bottom: 8px; margin-bottom: 8px;">
+                                <span style="color: #888; font-size: 0.85rem; font-weight: 500;">⚡ TERMINAL OUTPUT</span>
+                                <span id="${statusId}" style="color: #666; font-size: 0.85rem;">Ready</span>
                             </div>
-                            <div id="${terminalId}" style="min-height: 100px; max-height: 200px; overflow-y: auto; color: #ccc;">
-                                <div style="color: #555;">> Click "Run Code" to execute...</div>
+                            <div id="${terminalId}" style="min-height: 120px; max-height: 300px; overflow-y: auto; color: #ccc; line-height: 1.5;">
+                                <div style="color: #555;">→ Click "Run Code" to execute...</div>
                             </div>
                         </div>
                     </div>`;
@@ -1007,15 +1035,66 @@ document.addEventListener('DOMContentLoaded', () => {
 
             taskDiv.innerHTML = `
                 <h4 style="color:var(--primary-color); margin-bottom:5px;">${task.name} <span style="font-size:0.8em; color:#888;">(${task.marks} pts)</span></h4>
-                <div style="margin-bottom:10px; font-size:0.9em; color:#bbb;">${task.value || task.description}</div>
+                <div style="margin-bottom:10px; font-size:0.9em; color:#bbb;">${task.value || task.description || ''}</div>
                 ${answerHtml}
              `;
             contentArea.appendChild(taskDiv);
+            
+            // Initialize CodeMirror for code tasks
+            if (task.type === 'code' || task.type === 'coding') {
+                const codeEditorId = `code-editor-${stageIndex}-${taskId}`;
+                const terminalId = `term-${stageIndex}-${taskId}`;
+                const statusId = `status-${stageIndex}-${taskId}`;
+                
+                setTimeout(() => {
+                    const editorElement = document.getElementById(codeEditorId);
+                    console.log('Initializing CodeMirror:', codeEditorId, editorElement ? 'found' : 'NOT FOUND');
+                    console.log('CodeMirror available:', typeof CodeMirror !== 'undefined');
+                    console.log('Student answer length:', studentAnswer.length);
+                    
+                    if (editorElement) {
+                        if (typeof CodeMirror !== 'undefined') {
+                            try {
+                                const mode = getCodeMirrorMode(task._studentCodeFile || task.type || 'python');
+                                const editor = CodeMirror(editorElement, {
+                                    value: studentAnswer,
+                                    mode: mode,
+                                    theme: 'monokai',
+                                    lineNumbers: true,
+                                    readOnly: true,
+                                    lineWrapping: true,
+                                    viewportMargin: Infinity
+                                });
+                                
+                                // Store code and create run function
+                                window[`runStudentCode_${stageIndex}_${taskId}`] = function() {
+                                    runStudentCode(editor.getValue(), terminalId, statusId);
+                                };
+                                console.log('CodeMirror initialized successfully');
+                            } catch (e) {
+                                console.error('CodeMirror error:', e);
+                                // Fallback to plain pre/code
+                                editorElement.innerHTML = `<pre style="background:#272822; color:#f8f8f2; padding:15px; border-radius:8px; overflow:auto; margin:0; max-height:500px;"><code>${studentAnswer.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code></pre>`;
+                                window[`runStudentCode_${stageIndex}_${taskId}`] = function() {
+                                    runStudentCode(studentAnswer, terminalId, statusId);
+                                };
+                            }
+                        } else {
+                            console.warn('CodeMirror not loaded, using fallback');
+                            // Fallback to plain pre/code
+                            editorElement.innerHTML = `<pre style="background:#272822; color:#f8f8f2; padding:15px; border-radius:8px; overflow:auto; margin:0; max-height:500px; line-height:1.6; font-family: monospace; font-size:14px;"><code>${studentAnswer.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code></pre>`;
+                            window[`runStudentCode_${stageIndex}_${taskId}`] = function() {
+                                runStudentCode(studentAnswer, terminalId, statusId);
+                            };
+                        }
+                    }
+                }, 100);
+            }
         });
 
         // Render Stage Grading Box
         const maxMarks = tasks.reduce((acc, t) => acc + (t.marks || 0), 0);
-        const stageId = stage.id || ('stage_' + stage.name); // fallback ID
+        const stageId = 'stage_' + stageIndex; // Use 1-based stageIndex
 
         const gradingBox = document.createElement('div');
         gradingBox.className = 'grade-input-section';
@@ -1081,20 +1160,39 @@ document.addEventListener('DOMContentLoaded', () => {
             calculateTotalScore();
 
             const totalScore = parseFloat(document.getElementById('total-grade-display').textContent) || 0;
-            const overallFeedback = prompt("Enter overall feedback for the student:", "Well done");
+            
+            // Create custom feedback modal instead of prompt
+            const modalHTML = `
+                <div id="feedback-modal" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; z-index: 10000;">
+                    <div style="background: var(--bg-secondary); padding: 30px; border-radius: 12px; max-width: 500px; width: 90%; border: 1px solid var(--glass-border);">
+                        <h3 style="color: white; margin-bottom: 15px;">Overall Feedback</h3>
+                        <textarea id="feedback-input" rows="4" placeholder="Enter overall feedback for the student..." style="width: 100%; background: rgba(0,0,0,0.3); border: 1px solid #444; color: white; padding: 12px; border-radius: 8px; font-family: inherit; resize: vertical;">Well done</textarea>
+                        <div style="display: flex; gap: 10px; margin-top: 20px; justify-content: flex-end;">
+                            <button onclick="document.getElementById('feedback-modal').remove()" style="padding: 10px 20px; background: #555; color: white; border: none; border-radius: 6px; cursor: pointer;">Cancel</button>
+                            <button id="submit-feedback-btn" style="padding: 10px 20px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600;">Submit Grade</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.body.insertAdjacentHTML('beforeend', modalHTML);
+            document.getElementById('feedback-input').focus();
+            document.getElementById('feedback-input').select();
+            
+            document.getElementById('submit-feedback-btn').onclick = async function() {
+                const overallFeedback = document.getElementById('feedback-input').value;
+                document.getElementById('feedback-modal').remove();
+                
+                const payload = {
+                    assignmentId: window.currentSubmission.assignmentId,
+                    studentId: window.currentSubmission.studentId,
+                    grade: totalScore,
+                    feedback: overallFeedback || "Graded",
+                    gradedAt: new Date().toISOString(),
+                    details: window.gradingDraft || {}
+                };
 
-            if (overallFeedback === null) return; // User cancelled prompt
-
-            const payload = {
-                assignmentId: window.currentSubmission.assignmentId,
-                studentId: window.currentSubmission.studentId,
-                grade: totalScore,
-                feedback: overallFeedback || "Graded",
-                gradedAt: new Date().toISOString(),
-                details: window.gradingDraft || {}
-            };
-
-            try {
+                try {
                 const result = await ipcRenderer.invoke('save-grade', payload);
                 if (result.success) {
                     // Show Success Modal
@@ -1123,6 +1221,7 @@ document.addEventListener('DOMContentLoaded', () => {
             } catch (e) {
                 alert("System Error: " + e.message);
             }
+            };
         };
     }
 
@@ -1294,12 +1393,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
         document.getElementById('assign-title').value = assignment.title || '';
         document.getElementById('assign-desc').value = assignment.description || '';
-        if (assignment.deadline) {
-            const deadlineDate = new Date(assignment.deadline);
-            const localDateTime = new Date(deadlineDate.getTime() - deadlineDate.getTimezoneOffset() * 60000)
-                .toISOString().slice(0, 16);
-            document.getElementById('assign-deadline').value = localDateTime;
+        
+        // Set deadline - use existing or default to 7 days from now
+        let deadline = assignment.deadline;
+        if (!deadline || deadline.trim() === '') {
+            const defaultDeadline = new Date();
+            defaultDeadline.setDate(defaultDeadline.getDate() + 7);
+            deadline = defaultDeadline.toISOString();
         }
+        const deadlineDate = new Date(deadline);
+        const localDateTime = new Date(deadlineDate.getTime() - deadlineDate.getTimezoneOffset() * 60000)
+            .toISOString().slice(0, 16);
+        document.getElementById('assign-deadline').value = localDateTime;
 
         if (assignment.constraints) {
             document.getElementById('no-copy-paste').checked = assignment.constraints.noCopyPaste || false;
@@ -1383,6 +1488,28 @@ document.addEventListener('DOMContentLoaded', () => {
             setTimeout(() => toast.remove(), 300);
         }, 3000);
     };
+
+    // Helper function to get CodeMirror mode based on file extension or language
+    function getCodeMirrorMode(fileOrType) {
+        if (!fileOrType) return 'python';
+        
+        const lower = fileOrType.toLowerCase();
+        
+        // Check file extension
+        if (lower.endsWith('.py')) return 'python';
+        if (lower.endsWith('.js')) return 'javascript';
+        if (lower.endsWith('.java')) return 'text/x-java';
+        if (lower.endsWith('.cpp') || lower.endsWith('.c') || lower.endsWith('.h')) return 'text/x-c++src';
+        
+        // Check type
+        if (lower.includes('python')) return 'python';
+        if (lower.includes('javascript') || lower.includes('js')) return 'javascript';
+        if (lower.includes('java')) return 'text/x-java';
+        if (lower.includes('cpp') || lower.includes('c++')) return 'text/x-c++src';
+        if (lower.includes('code') || lower.includes('coding')) return 'python'; // default
+        
+        return 'python'; // default fallback
+    }
 
     // Publish Button Handler
     const publishBtn = document.getElementById('publish-btn');

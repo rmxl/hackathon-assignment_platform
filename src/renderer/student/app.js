@@ -50,6 +50,7 @@ async function fetchAssignmentsFromDatabase() {
         const submissions = await ipcRenderer.invoke('get-final-submissions', { studentId });
 
         console.log('Fetched assignments:', assignments);
+        console.log('Fetched submissions:', submissions);
 
         // Reset categories
         assignmentsData.current = [];
@@ -80,6 +81,12 @@ async function fetchAssignmentsFromDatabase() {
             const totalStages = assignment.stages ? assignment.stages.length : 1;
             const isCompleted = completedStages === totalStages && completedStages > 0;
 
+            // Check if this assignment has been graded
+            const submission = submissions.find(sub => sub.assignmentId === assignment.id);
+            const isGraded = submission && submission.status === 'graded';
+            const grade = isGraded ? submission.grade : null;
+            const feedback = isGraded ? submission.feedback : null;
+
             // Parse deadline
             let deadline = assignment.deadline;
             if (!deadline) {
@@ -100,8 +107,10 @@ async function fetchAssignmentsFromDatabase() {
                 stages: totalStages,
                 completedStages: completedStages,
                 assignmentData: assignment, // Store full data for workspace
-                grade: isCompleted ? (Math.random() * 20 + 80).toFixed(1) : null, // Mock grade for completed
-                isCompleted: isCompleted
+                grade: grade, // Use actual grade from submission
+                feedback: feedback, // Include feedback
+                isCompleted: isCompleted,
+                isGraded: isGraded
             };
 
             // Categorize based on deadline (not completion status)
@@ -143,6 +152,11 @@ function initializeNavigation() {
             // Update active page
             pages.forEach(page => page.classList.remove('active'));
             document.getElementById(`${targetPage}-page`).classList.add('active');
+
+            // Load grades when grades page is opened
+            if (targetPage === 'grades') {
+                loadGrades();
+            }
         });
     });
 }
@@ -293,9 +307,20 @@ function renderPastAssignments() {
 
     container.innerHTML = assignmentsData.past.map(assignment => {
         const isCompleted = assignment.completedStages === assignment.stages;
-        const statusClass = isCompleted ? 'status-completed' : 'status-expired';
-        const statusText = isCompleted ? '✅ Completed' : '⏰ Expired';
-        const gradeDisplay = assignment.grade ? `${assignment.grade}%` : 'Not Graded';
+        
+        // Determine status based on completion and grading
+        let statusClass, statusText;
+        if (assignment.isGraded) {
+            statusClass = 'status-completed';
+            statusText = '✅ Graded';
+        } else if (isCompleted) {
+            statusClass = 'status-warning';
+            statusText = '⏳ Awaiting Grade';
+        } else {
+            statusClass = 'status-expired';
+            statusText = '⏰ Incomplete';
+        }
+        
         const progress = `${assignment.completedStages}/${assignment.stages}`;
 
         return `
@@ -314,7 +339,7 @@ function renderPastAssignments() {
                         <line x1="8" y1="2" x2="8" y2="6"></line>
                         <line x1="3" y1="10" x2="21" y2="10"></line>
                     </svg>
-                    <span class="meta-label">Submitted:</span>
+                    <span class="meta-label">Deadline:</span>
                     <span class="meta-value">${formatDate(assignment.deadline)}</span>
                 </div>
                 <div class="meta-item">
@@ -325,6 +350,7 @@ function renderPastAssignments() {
                     <span class="meta-label">Progress:</span>
                     <span class="meta-value">${progress} stages</span>
                 </div>
+                ${assignment.isGraded ? `
                 <div class="meta-item">
                     <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path>
@@ -334,16 +360,16 @@ function renderPastAssignments() {
                     </svg>
                     <span class="meta-label">Grade:</span>
                     <span class="meta-value">
-                        <span class="${typeof assignment.grade === 'number' ? getGradeClass(assignment.grade) : 'grade-badge'}" 
-                              style="${typeof assignment.grade !== 'number' ? 'background: #555; color: #ccc;' : ''}">
-                            ${typeof assignment.grade === 'number' ? assignment.grade + '/100' : assignment.grade}
+                        <span class="${getGradeClass(assignment.grade)}">
+                            ${assignment.grade}/100
                         </span>
                     </span>
                 </div>
                 ${assignment.feedback ? `
-                <div style="margin-top: 8px; font-size: 0.85rem; color: #aaa; background: rgba(0,0,0,0.2); pading: 8px; border-radius: 4px; width: 100%;">
+                <div style="margin-top: 8px; font-size: 0.85rem; color: #aaa; background: rgba(0,0,0,0.2); padding: 8px; border-radius: 4px; width: 100%;">
                     <strong>Feedback:</strong> ${assignment.feedback}
                 </div>` : ''}
+                ` : ''}
             </div>
             
             <div class="assignment-actions">

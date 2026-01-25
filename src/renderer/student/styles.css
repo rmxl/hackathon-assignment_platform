@@ -439,6 +439,11 @@ body {
     color: white;
 }
 
+.status-warning {
+    background: linear-gradient(135deg, #ffa500 0%, #ff8c00 100%);
+    color: white;
+}
+
 .status-expired {
     background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
     color: white;

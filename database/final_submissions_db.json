@@ -43,7 +43,7 @@
   {
     "assignmentId": "assign_1738045215127",
     "studentId": "student-1",
-    "submittedAt": "2026-01-25T06:33:49.087Z",
+    "submittedAt": "2026-01-25T07:13:20.496Z",
     "submissionPath": "/Users/sanyamagrawal/Desktop/hackiiit-2026-anchor/storage/submissions/student-1/assign_1738045215127",
     "stages": [
       {
@@ -52,8 +52,16 @@
         "status": "completed",
         "vivaAnswers": [
           {
+            "taskId": 1,
+            "answer": "vjhdsvdshjbv"
+          },
+          {
+            "taskId": 2,
+            "answer": "1234"
+          },
+          {
             "taskId": 3,
-            "answer": "1"
+            "answer": "5678"
           }
         ],
         "code": {}
@@ -65,7 +73,7 @@
         "vivaAnswers": [
           {
             "taskId": 1,
-            "answer": "2"
+            "answer": "vdfvd"
           }
         ],
         "code": {}
@@ -77,10 +85,14 @@
         "vivaAnswers": [],
         "code": {
           "1": {
-            "main.py": "# Python code\n\ndef main():\n    pass\n\nif __name__ == \"__main__\":\n    main()\n"
+            "main.py": "# Python code\n\ndef main():\n    print(\"efvvnefv\")\n    pass\n\nif __name__ == \"__main__\":\n    main()\n"
           }
         }
       }
-    ]
+    ],
+    "status": "graded",
+    "grade": 1,
+    "feedback": "Well done",
+    "gradedAt": "2026-01-25T07:44:18.684Z"
   }
 ]

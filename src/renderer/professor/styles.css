@@ -1583,3 +1583,51 @@ input:checked+.slider:before {
     background: rgba(0, 0, 0, 0.4) !important;
     outline: none;
 }
+/* CodeMirror Customization for Grading View */
+.CodeMirror {
+    height: auto !important;
+    min-height: 200px;
+    max-height: 500px;
+    font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', 'Consolas', 'source-code-pro', monospace !important;
+    font-size: 14px !important;
+    line-height: 1.6 !important;
+    border-radius: 8px 8px 0 0;
+}
+
+.CodeMirror-scroll {
+    min-height: 200px;
+    max-height: 500px;
+}
+
+.CodeMirror-gutters {
+    background: #272822 !important;
+    border-right: 1px solid #3e3d32 !important;
+}
+
+.CodeMirror-linenumber {
+    color: #75715e !important;
+    padding: 0 10px !important;
+}
+
+.cm-s-monokai.CodeMirror {
+    background: #272822 !important;
+}
+
+.cm-s-monokai .CodeMirror-cursor {
+    border-left-color: #f8f8f0 !important;
+}
+
+.task-viewer {
+    background: rgba(255, 255, 255, 0.02);
+    padding: 20px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.task-viewer h4 {
+    margin-bottom: 12px;
+}
+
+.answer-section {
+    margin-top: 15px;
+}

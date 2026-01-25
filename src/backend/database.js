@@ -43,10 +43,24 @@ function saveAssignment(assignmentData) {
         if (assignmentData.id && assignmentData.id !== null && assignmentData.id !== 'null') {
             const index = assignments.findIndex(a => a.id === assignmentData.id);
             if (index !== -1) {
+                // Ensure deadline is valid when updating
+                let deadline = assignmentData.deadline;
+                if (!deadline || deadline.trim() === '') {
+                    // Keep existing deadline or set default
+                    deadline = assignments[index].deadline;
+                    if (!deadline || deadline.trim() === '') {
+                        const defaultDeadline = new Date();
+                        defaultDeadline.setDate(defaultDeadline.getDate() + 7);
+                        deadline = defaultDeadline.toISOString();
+                        console.log(`⚠️  No deadline in update, setting default: ${deadline}`);
+                    }
+                }
+                
                 // Update existing assignment
                 assignments[index] = {
                     ...assignments[index],
                     ...assignmentData,
+                    deadline: deadline,
                     updated_at: new Date().toISOString()
                 };
                 fs.writeFileSync(DB_PATH, JSON.stringify(assignments, null, 2));
@@ -55,10 +69,20 @@ function saveAssignment(assignmentData) {
         }
 
         // Create new assignment with generated ID
+        // Handle empty or missing deadline - default to 7 days from now
+        const createdAt = new Date();
+        let deadline = assignmentData.deadline;
+        if (!deadline || deadline.trim() === '') {
+            const defaultDeadline = new Date(createdAt.getTime() + 7 * 24 * 60 * 60 * 1000);
+            deadline = defaultDeadline.toISOString();
+            console.log(`⚠️  No deadline provided, setting default: ${deadline}`);
+        }
+
         const newAssignment = {
             ...assignmentData,
             id: 'assign_' + Date.now(),
-            created_at: new Date().toISOString()
+            created_at: createdAt.toISOString(),
+            deadline: deadline
         };
 
         assignments.push(newAssignment);
