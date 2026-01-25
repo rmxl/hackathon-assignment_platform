@@ -1,0 +1,585 @@
+{
+  "title": "YADA - Diet Manager System",
+  "description": "Design and implement a comprehensive diet management system with food database, daily logs, and calorie tracking capabilities",
+  "constraints": {
+    "noCopyPaste": true,
+    "noSelection": true,
+    "allowPause": true
+  },
+  "stages": [
+    {
+      "name": "System Architecture & Design Patterns",
+      "type": "conceptual",
+      "unlockCriteria": {
+        "previousStageComplete": false,
+        "conceptualQuestions": 0,
+        "timeMinimum": 0
+      },
+      "substages": [
+        {
+          "name": "Strategy Pattern for Calorie Calculation",
+          "type": "reasoning",
+          "value": "The assignment requires multiple calorie calculation methods that users can switch between at runtime. Explain how the Strategy pattern addresses this requirement and why dependency injection through constructor would be preferable to setter injection in this context. Discuss the trade-offs.",
+          "marks": 4,
+          "aiGenerated": true,
+          "subtaskIndex": 1,
+          "questionType": "scenario-based",
+          "relatedTo": "design-patterns",
+          "hints": [
+            "Consider how users switch calculation methods at runtime",
+            "Think about object consistency and immutability",
+            "Analyze which approach prevents invalid states"
+          ],
+          "explanation": "Strategy pattern encapsulates calorie calculation algorithms. Constructor injection ensures objects are always in valid state, while setter injection allows runtime switching but risks null states.",
+          "validation": {
+            "method": "keyword-check",
+            "requiredConcepts": ["strategy", "encapsulation", "runtime", "polymorphism"],
+            "minLength": 150
+          }
+        },
+        {
+          "name": "Flyweight Pattern Justification",
+          "type": "reasoning",
+          "value": "The assignment hints at 'reducing duplicate copies of objects' for the log file. A student suggests using Flyweight pattern for Food objects. However, another argues that since composite foods can have different serving combinations, Flyweight won't work. Who is correct and why? Propose a concrete solution with object structure.",
+          "marks": 5,
+          "aiGenerated": true,
+          "subtaskIndex": 2,
+          "questionType": "scenario-based",
+          "relatedTo": "memory-optimization",
+          "hints": [
+            "Separate intrinsic vs extrinsic state",
+            "Consider what changes between log entries",
+            "Think about shared immutable data vs instance-specific data"
+          ],
+          "explanation": "Flyweight works by sharing immutable Food definitions while LogEntry holds extrinsic state (servings, date). Food objects are shared; LogEntry contains references plus serving count.",
+          "validation": {
+            "method": "concept-coverage",
+            "requiredConcepts": ["intrinsic", "extrinsic", "immutable", "sharing"],
+            "minLength": 180
+          }
+        },
+        {
+          "name": "Abstract Factory for Food Sources",
+          "type": "open-ended",
+          "value": "The system must support adding new web-based food data sources (McDonald's API, nutrition databases) without ripple effects. Design an Abstract Factory pattern solution showing: (1) interface/abstract class hierarchy, (2) how different APIs (JSON, XML, CSV) are handled, (3) where parsing logic resides, (4) how new sources are registered. Provide class names and key method signatures.",
+          "marks": 6,
+          "aiGenerated": true,
+          "subtaskIndex": 3,
+          "questionType": "open-ended",
+          "relatedTo": "extensibility",
+          "hints": [
+            "Each source needs its own parser",
+            "Consider factory method per data format",
+            "Think about adapter pattern integration"
+          ],
+          "explanation": "Abstract FoodSourceFactory with concrete factories (McDonalds, USDA). Each factory creates Parser + Adapter. Parsers handle format; Adapters convert to Food objects.",
+          "validation": {
+            "method": "structural-check",
+            "requiredConcepts": ["factory", "parser", "adapter", "polymorphism"],
+            "minLength": 200
+          }
+        }
+      ]
+    },
+    {
+      "name": "Food Database Implementation",
+      "type": "implementation",
+      "unlockCriteria": {
+        "previousStageComplete": true,
+        "conceptualQuestions": 2,
+        "timeMinimum": 300
+      },
+      "substages": [
+        {
+          "name": "Implement Food Hierarchy Base Code",
+          "type": "code-completion",
+          "value": "Complete the following Food class hierarchy. Fill in the missing implementations:\n\n```java\npublic abstract class Food {\n    private String identifier;\n    private List<String> keywords;\n    \n    public Food(String identifier, List<String> keywords) {\n        // TODO: Implement constructor with validation\n        // identifier cannot be null/empty\n        // keywords list must contain at least 1 keyword\n    }\n    \n    public abstract double getCaloriesPerServing();\n    \n    public boolean matchesKeywords(List<String> searchTerms, boolean matchAll) {\n        // TODO: Implement keyword matching\n        // matchAll=true: return true only if ALL searchTerms are in keywords\n        // matchAll=false: return true if ANY searchTerm is in keywords\n        // Make it case-insensitive\n    }\n    \n    // TODO: Add getters and any other necessary methods\n}\n\npublic class BasicFood extends Food {\n    private double calories;\n    \n    // TODO: Implement constructor and methods\n}\n\npublic class CompositeFood extends Food {\n    private List<FoodComponent> components;\n    \n    private static class FoodComponent {\n        // TODO: What fields are needed here?\n    }\n    \n    // TODO: Implement constructor and calorie calculation\n    // How do you handle adding components?\n}\n```",
+          "marks": 8,
+          "isOriginalTask": true,
+          "isCodeTask": true,
+          "subtaskIndex": 4,
+          "hints": [
+            "CompositeFood needs to store Food references with serving counts",
+            "Calorie calculation must sum all component calories * servings",
+            "Consider defensive copying for lists"
+          ],
+          "validation": {
+            "method": "code-compilation",
+            "requiredConcepts": ["inheritance", "encapsulation", "validation"],
+            "testCases": [
+              "BasicFood with valid data compiles",
+              "CompositeFood calculates calories correctly",
+              "Keyword matching handles case-insensitivity"
+            ]
+          }
+        },
+        {
+          "name": "Debug Food Database Loader",
+          "type": "code-debugging",
+          "value": "The following FoodDatabaseLoader has multiple bugs. Identify and fix ALL bugs:\n\n```java\npublic class FoodDatabaseLoader {\n    private Map<String, Food> foods;\n    \n    public FoodDatabaseLoader() {\n        foods = new HashMap<>();\n    }\n    \n    public void loadFromFile(String filename) throws IOException {\n        BufferedReader reader = new BufferedReader(new FileReader(filename));\n        String line;\n        \n        while ((line = reader.readLine()) != null) {\n            String[] parts = line.split(\",\");\n            String type = parts[0];\n            String id = parts[1];\n            String keywords = parts[2];\n            \n            if (type == \"BASIC\") {\n                double calories = Double.parseDouble(parts[3]);\n                List<String> keywordList = Arrays.asList(keywords.split(\";\"));\n                Food food = new BasicFood(id, keywordList, calories);\n                foods.put(id, food);\n            } else if (type == \"COMPOSITE\") {\n                List<String> keywordList = Arrays.asList(keywords.split(\";\"));\n                CompositeFood composite = new CompositeFood(id, keywordList);\n                \n                for (int i = 3; i < parts.length; i += 2) {\n                    String componentId = parts[i];\n                    double servings = Double.parseDouble(parts[i + 1]);\n                    Food component = foods.get(componentId);\n                    composite.addComponent(component, servings);\n                }\n                foods.put(id, composite);\n            }\n        }\n    }\n    \n    public Food getFood(String identifier) {\n        return foods.get(identifier);\n    }\n}\n```\n\nList each bug, explain why it's wrong, and provide the corrected code.",
+          "marks": 7,
+          "isOriginalTask": true,
+          "isCodeTask": true,
+          "subtaskIndex": 5,
+          "hints": [
+            "Check resource management",
+            "String comparison in Java",
+            "What if composite references undefined foods?",
+            "Array index bounds"
+          ],
+          "bugs": [
+            "BufferedReader never closed - resource leak",
+            "String comparison uses == instead of .equals()",
+            "No null check for component Food",
+            "No bounds checking for array access",
+            "No error handling for malformed lines"
+          ]
+        },
+        {
+          "name": "Fix Broken Composite Food Implementation",
+          "type": "code-debugging",
+          "value": "This CompositeFood implementation compiles but produces incorrect results. Fix all logical errors:\n\n```java\npublic class CompositeFood extends Food {\n    private List<FoodComponent> components;\n    \n    private static class FoodComponent {\n        Food food;\n        double servings;\n        \n        FoodComponent(Food food, double servings) {\n            this.food = food;\n            this.servings = servings;\n        }\n    }\n    \n    public CompositeFood(String id, List<String> keywords) {\n        super(id, keywords);\n        components = new ArrayList<>();\n    }\n    \n    public void addComponent(Food food, double servings) {\n        components.add(new FoodComponent(food, servings));\n    }\n    \n    @Override\n    public double getCaloriesPerServing() {\n        double total = 0;\n        for (FoodComponent comp : components) {\n            total += comp.food.getCaloriesPerServing();\n        }\n        return total;\n    }\n    \n    public List<Food> getComponents() {\n        List<Food> result = new ArrayList<>();\n        for (FoodComponent comp : components) {\n            result.add(comp.food);\n        }\n        return result;\n    }\n}\n```\n\nTest case that fails:\n- PB Sandwich = 2 * Bread (80 cal/serving) + 1 * Peanut Butter (190 cal/serving)\n- Expected: 350 calories\n- Actual: Returns incorrect value\n\nIdentify ALL bugs and provide corrected implementation.",
+          "marks": 6,
+          "isOriginalTask": true,
+          "isCodeTask": true,
+          "subtaskIndex": 6,
+          "hints": [
+            "Are servings being considered in calculation?",
+            "Does getComponents expose internal structure?",
+            "What about defensive copying?"
+          ],
+          "bugs": [
+            "getCaloriesPerServing() doesn't multiply by servings",
+            "getComponents() exposes internal Food references (should return unmodifiable)",
+            "Missing validation for negative servings in addComponent"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Command Pattern & Undo Functionality",
+      "type": "implementation",
+      "unlockCriteria": {
+        "previousStageComplete": true,
+        "conceptualQuestions": 3,
+        "timeMinimum": 600
+      },
+      "substages": [
+        {
+          "name": "Command Pattern Design Decision",
+          "type": "reasoning",
+          "value": "For implementing undo functionality with indefinite depth, you must choose between: (1) Memento pattern storing full log state snapshots, (2) Command pattern storing inverse operations, (3) Event Sourcing storing all events. Given that log files can grow quite large and memory is a concern, analyze each approach's memory footprint, complexity, and suitability. Which would you choose and why?",
+          "marks": 5,
+          "aiGenerated": true,
+          "subtaskIndex": 7,
+          "questionType": "scenario-based",
+          "relatedTo": "design-trade-offs",
+          "hints": [
+            "Calculate memory for 1000 log entries with each approach",
+            "Consider undo stack size",
+            "Think about implementation complexity"
+          ],
+          "explanation": "Command pattern is optimal: stores only deltas (add/remove operations), O(n) space for n commands vs O(n*m) for Memento snapshots. Event sourcing is overkill for this requirement.",
+          "validation": {
+            "method": "analysis-depth",
+            "requiredConcepts": ["memory", "complexity", "trade-offs", "scalability"],
+            "minLength": 200
+          }
+        },
+        {
+          "name": "Implement Command Interface and Concrete Commands",
+          "type": "code-implementation",
+          "value": "Implement a complete Command pattern for undo functionality:\n\n```java\npublic interface Command {\n    // TODO: Define interface methods\n    // What methods are needed for execute and undo?\n}\n\npublic class AddFoodToLogCommand implements Command {\n    private DailyLog log;\n    private LocalDate date;\n    private Food food;\n    private double servings;\n    private LogEntry addedEntry; // Store reference to undo\n    \n    // TODO: Implement full class\n    // Constructor should take all necessary parameters\n    // execute() should add food to log and store reference\n    // undo() should remove the added entry\n}\n\npublic class RemoveFoodFromLogCommand implements Command {\n    // TODO: Implement this command\n    // Consider: what data do you need to restore the entry on undo?\n}\n\npublic class CommandManager {\n    private Stack<Command> undoStack;\n    private Stack<Command> redoStack; // Optional: for redo functionality\n    \n    // TODO: Implement executeCommand(), undo(), and optionally redo()\n    // What happens to redoStack when a new command is executed?\n}\n```\n\nProvide complete working implementation with all edge cases handled.",
+          "marks": 10,
+          "isOriginalTask": true,
+          "isCodeTask": true,
+          "subtaskIndex": 8,
+          "hints": [
+            "RemoveFoodFromLogCommand needs to store removed entry details",
+            "Clear redoStack on new command execution",
+            "Handle undo on empty stack gracefully"
+          ],
+          "validation": {
+            "method": "functionality-test",
+            "requiredConcepts": ["command-pattern", "undo-redo", "stack"],
+            "testCases": [
+              "Add then undo restores original state",
+              "Remove then undo restores removed entry",
+              "Multiple undo operations work correctly",
+              "Undo on empty stack doesn't crash"
+            ]
+          }
+        },
+        {
+          "name": "Debug Command Manager Implementation",
+          "type": "code-debugging",
+          "value": "This CommandManager has subtle bugs causing incorrect undo behavior:\n\n```java\npublic class CommandManager {\n    private Stack<Command> undoStack;\n    private Stack<Command> redoStack;\n    \n    public CommandManager() {\n        undoStack = new Stack<>();\n        redoStack = new Stack<>();\n    }\n    \n    public void executeCommand(Command cmd) {\n        cmd.execute();\n        undoStack.push(cmd);\n        if (!redoStack.isEmpty()) {\n            redoStack.clear();\n        }\n    }\n    \n    public void undo() {\n        if (undoStack.isEmpty()) {\n            return;\n        }\n        \n        Command cmd = undoStack.pop();\n        cmd.undo();\n        redoStack.push(cmd);\n    }\n    \n    public void redo() {\n        if (redoStack.isEmpty()) {\n            return;\n        }\n        \n        Command cmd = redoStack.pop();\n        cmd.execute();\n        undoStack.push(cmd);\n    }\n    \n    public boolean canUndo() {\n        return !undoStack.isEmpty();\n    }\n}\n```\n\nScenario: After executing 3 AddFood commands, user does undo, undo, then executes a new RemoveFood command. The redoStack still contains old commands. Identify the bug and explain the correct behavior.",
+          "marks": 5,
+          "isOriginalTask": true,
+          "isCodeTask": true,
+          "subtaskIndex": 9,
+          "hints": [
+            "When should redoStack be cleared?",
+            "What happens if executeCommand fails?",
+            "Should execute() be called before or after stack manipulation?"
+          ],
+          "bugs": [
+            "executeCommand should clear redoStack BEFORE executing (current order allows execute to fail after clear)",
+            "No exception handling if execute() throws",
+            "Code is actually correct for the described scenario - this tests understanding"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Calorie Calculation Strategies",
+      "type": "implementation",
+      "unlockCriteria": {
+        "previousStageComplete": true,
+        "conceptualQuestions": 4,
+        "timeMinimum": 900
+      },
+      "substages": [
+        {
+          "name": "Strategy Pattern vs Template Method",
+          "type": "reasoning",
+          "value": "The assignment requires implementing multiple calorie calculation methods (Harris-Benedict, Mifflin-St Jeor, etc.). A teammate suggests Template Method pattern instead of Strategy because 'all calculations follow similar steps: compute BMR, apply activity multiplier'. Counter this argument or support it with concrete analysis of: (1) algorithm variability, (2) future extensibility, (3) runtime flexibility requirements.",
+          "marks": 4,
+          "aiGenerated": true,
+          "subtaskIndex": 10,
+          "questionType": "scenario-based",
+          "relatedTo": "pattern-selection",
+          "hints": [
+            "Can algorithms be selected at runtime?",
+            "Do all methods follow exact same steps?",
+            "Consider Katch-McArdle which uses lean body mass"
+          ],
+          "explanation": "Strategy is correct: algorithms differ structurally (Katch-McArdle doesn't use gender), runtime switching required, and Template Method forces inheritance hierarchy causing tight coupling.",
+          "validation": {
+            "method": "argument-quality",
+            "requiredConcepts": ["strategy", "template-method", "flexibility", "coupling"],
+            "minLength": 180
+          }
+        },
+        {
+          "name": "Implement Calorie Strategy Interface",
+          "type": "code-implementation",
+          "value": "Implement the Strategy pattern for calorie calculations:\n\n```java\npublic interface CalorieCalculationStrategy {\n    double calculateDailyCalories(UserProfile profile);\n    String getMethodName();\n}\n\npublic class UserProfile {\n    private Gender gender;\n    private double heightCm;\n    private int age;\n    private double weightKg;\n    private ActivityLevel activityLevel;\n    \n    // TODO: Add constructor, getters, and validation\n    // Height must be 50-300cm, age 1-120, weight 20-500kg\n}\n\npublic enum ActivityLevel {\n    SEDENTARY(1.2),\n    LIGHTLY_ACTIVE(1.375),\n    MODERATELY_ACTIVE(1.55),\n    VERY_ACTIVE(1.725),\n    EXTRA_ACTIVE(1.9);\n    \n    private final double multiplier;\n    \n    // TODO: Complete enum implementation\n}\n\npublic class HarrisBenedictStrategy implements CalorieCalculationStrategy {\n    // Formula: \n    // Men: BMR = 88.362 + (13.397 × weight in kg) + (4.799 × height in cm) - (5.677 × age)\n    // Women: BMR = 447.593 + (9.247 × weight in kg) + (3.098 × height in cm) - (4.330 × age)\n    // Daily Calories = BMR × Activity Multiplier\n    \n    // TODO: Implement complete strategy\n}\n\npublic class MifflinStJeorStrategy implements CalorieCalculationStrategy {\n    // Formula:\n    // Men: BMR = (10 × weight in kg) + (6.25 × height in cm) - (5 × age) + 5\n    // Women: BMR = (10 × weight in kg) + (6.25 × height in cm) - (5 × age) - 161\n    // Daily Calories = BMR × Activity Multiplier\n    \n    // TODO: Implement complete strategy\n}\n```\n\nProvide complete implementation with validation and proper encapsulation.",
+          "marks": 9,
+          "isOriginalTask": true,
+          "isCodeTask": true,
+          "subtaskIndex": 11,
+          "hints": [
+            "Validate UserProfile in constructor",
+            "Consider making UserProfile immutable",
+            "Use enum for Gender as well"
+          ],
+          "validation": {
+            "method": "calculation-accuracy",
+            "requiredConcepts": ["strategy-pattern", "encapsulation", "validation"],
+            "testCases": [
+              "Male 180cm, 80kg, 30y, sedentary calculates correctly for both strategies",
+              "Female 165cm, 60kg, 25y, moderate activity calculates correctly",
+              "Invalid profile (negative age) throws exception",
+              "getMethodName returns appropriate string"
+            ]
+          }
+        },
+        {
+          "name": "Context Class with Strategy Switching",
+          "type": "code-implementation",
+          "value": "Implement a DietGoalCalculator that manages strategy switching:\n\n```java\npublic class DietGoalCalculator {\n    private CalorieCalculationStrategy strategy;\n    private UserProfile currentProfile;\n    \n    public DietGoalCalculator(CalorieCalculationStrategy strategy, UserProfile profile) {\n        // TODO: Implement with null checks\n    }\n    \n    public void setStrategy(CalorieCalculationStrategy strategy) {\n        // TODO: Implement strategy switching\n        // Should this validate anything?\n    }\n    \n    public void updateProfile(UserProfile newProfile) {\n        // TODO: Implement profile updates\n        // Consider: should this create a new profile or modify existing?\n    }\n    \n    public double getTargetCalories() {\n        // TODO: Implement using current strategy\n    }\n    \n    public String getCurrentMethodName() {\n        // TODO: Return current strategy name\n    }\n}\n```\n\nAdditionally, implement a StrategyFactory:\n\n```java\npublic class CalorieStrategyFactory {\n    private static Map<String, CalorieCalculationStrategy> strategies = new HashMap<>();\n    \n    static {\n        // TODO: Register all available strategies\n    }\n    \n    public static CalorieCalculationStrategy getStrategy(String methodName) {\n        // TODO: Implement strategy retrieval\n        // What if methodName doesn't exist?\n    }\n    \n    public static List<String> getAvailableMethods() {\n        // TODO: Return list of available strategy names\n    }\n}\n```",
+          "marks": 7,
+          "isOriginalTask": true,
+          "isCodeTask": true,
+          "subtaskIndex": 12,
+          "hints": [
+            "Factory should handle case-insensitive lookups",
+            "Consider singleton strategies vs new instances",
+            "Validate null inputs"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Daily Log & Persistence",
+      "type": "implementation",
+      "unlockCriteria": {
+        "previousStageComplete": true,
+        "conceptualQuestions": 5,
+        "timeMinimum": 1200
+      },
+      "substages": [
+        {
+          "name": "Log Entry Immutability Design",
+          "type": "reasoning",
+          "value": "Should LogEntry objects be immutable or mutable? Consider: (1) User can delete entries (requires removal from log), (2) User cannot change servings directly (must delete and re-add), (3) Undo functionality needs to restore state, (4) Multiple entries can reference same Food object. Analyze the implications of both approaches on your Command pattern implementation and Flyweight usage.",
+          "marks": 5,
+          "aiGenerated": true,
+          "subtaskIndex": 13,
+          "questionType": "open-ended",
+          "relatedTo": "design-decisions",
+          "hints": [
+            "How does mutability affect undo complexity?",
+            "Consider defensive copying costs",
+            "Think about thread safety if relevant"
+          ],
+          "explanation": "LogEntry should be immutable: simplifies undo (just store reference), prevents accidental modification, works well with Flyweight pattern. Deletion is removal from collection, not object mutation.",
+          "validation": {
+            "method": "design-reasoning",
+            "requiredConcepts": ["immutability", "undo", "flyweight", "simplicity"],
+            "minLength": 180
+          }
+        },
+        {
+          "name": "Implement Log Entry and Daily Log",
+          "type": "code-implementation",
+          "value": "Implement the log system:\n\n```java\npublic class LogEntry {\n    private final Food food;\n    private final double servings;\n    private final LocalDateTime timestamp;\n    private final UUID entryId;\n    \n    // TODO: Implement constructor with validation\n    // servings must be positive\n    // food and timestamp cannot be null\n    // Generate UUID automatically\n    \n    public double getTotalCalories() {\n        // TODO: Calculate calories for this entry\n    }\n    \n    // TODO: Implement getters (no setters - immutable)\n    // TODO: Implement equals() and hashCode() based on entryId\n    // TODO: Implement toString() for debugging\n}\n\npublic class DailyLog {\n    private LocalDate date;\n    private List<LogEntry> entries;\n    private UserProfile profile; // Profile for this day\n    \n    public DailyLog(LocalDate date, UserProfile profile) {\n        // TODO: Implement constructor\n    }\n    \n    public void addEntry(LogEntry entry) {\n        // TODO: Add entry to log\n        // Should this validate anything?\n    }\n    \n    public boolean removeEntry(UUID entryId) {\n        // TODO: Remove entry by ID\n        // Return true if found and removed, false otherwise\n    }\n    \n    public double getTotalCalories() {\n        // TODO: Sum all entry calories\n    }\n    \n    public List<LogEntry> getEntries() {\n        // TODO: Return entries (defensive copy? unmodifiable?)\n    }\n    \n    public void updateProfile(UserProfile newProfile) {\n        // TODO: Update profile for this day\n    }\n    \n    // TODO: Add any other necessary methods\n}\n\npublic class LogManager {\n    private Map<LocalDate, DailyLog> logs;\n    private LocalDate currentDate;\n    \n    // TODO: Implement log management across multiple dates\n    // - Get or create log for specific date\n    // - Switch current date\n    // - Get logs for date range\n}\n```",
+          "marks": 10,
+          "isOriginalTask": true,
+          "isCodeTask": true,
+          "subtaskIndex": 14,
+          "hints": [
+            "Use Collections.unmodifiableList for getEntries()",
+            "LogManager should lazily create DailyLog instances",
+            "Consider using TreeMap for sorted date access"
+          ]
+        },
+        {
+          "name": "Fix File Persistence Bug",
+          "type": "code-debugging",
+          "value": "This LogPersistence class has bugs preventing correct save/load:\n\n```java\npublic class LogPersistence {\n    private static final String LOG_FILE = \"daily_logs.txt\";\n    private FoodDatabase foodDatabase;\n    \n    public LogPersistence(FoodDatabase db) {\n        this.foodDatabase = db;\n    }\n    \n    public void saveLogs(Map<LocalDate, DailyLog> logs) throws IOException {\n        PrintWriter writer = new PrintWriter(new FileWriter(LOG_FILE));\n        \n        for (Map.Entry<LocalDate, DailyLog> entry : logs.entrySet()) {\n            LocalDate date = entry.getKey();\n            DailyLog log = entry.getValue();\n            \n            writer.println(\"DATE:\" + date.toString());\n            writer.println(\"PROFILE:\" + serializeProfile(log.getProfile()));\n            \n            for (LogEntry logEntry : log.getEntries()) {\n                writer.println(\"ENTRY:\" + logEntry.getFood().getIdentifier() + \n                             \",\" + logEntry.getServings() + \n                             \",\" + logEntry.getTimestamp());\n            }\n            writer.println(\"---\");\n        }\n        \n        writer.close();\n    }\n    \n    public Map<LocalDate, DailyLog> loadLogs() throws IOException {\n        Map<LocalDate, DailyLog> logs = new HashMap<>();\n        BufferedReader reader = new BufferedReader(new FileReader(LOG_FILE));\n        \n        String line;\n        LocalDate currentDate = null;\n        UserProfile currentProfile = null;\n        List<LogEntry> entries = new ArrayList<>();\n        \n        while ((line = reader.readLine()) != null) {\n            if (line.startsWith(\"DATE:\")) {\n                currentDate = LocalDate.parse(line.substring(5));\n            } else if (line.startsWith(\"PROFILE:\")) {\n                currentProfile = deserializeProfile(line.substring(8));\n            } else if (line.startsWith(\"ENTRY:\")) {\n                String[] parts = line.substring(6).split(\",\");\n                String foodId = parts[0];\n                double servings = Double.parseDouble(parts[1]);\n                LocalDateTime timestamp = LocalDateTime.parse(parts[2]);\n                \n                Food food = foodDatabase.getFood(foodId);\n                entries.add(new LogEntry(food, servings, timestamp));\n            } else if (line.equals(\"---\")) {\n                DailyLog log = new DailyLog(currentDate, currentProfile);\n                for (LogEntry entry : entries) {\n                    log.addEntry(entry);\n                }\n                logs.put(currentDate, log);\n                entries.clear();\n            }\n        }\n        \n        return logs;\n    }\n    \n    private String serializeProfile(UserProfile profile) {\n        return profile.getGender() + \",\" + profile.getHeightCm() + \",\" + \n               profile.getAge() + \",\" + profile.getWeightKg() + \",\" + \n               profile.getActivityLevel();\n    }\n    \n    private UserProfile deserializeProfile(String data) {\n        String[] parts = data.split(\",\");\n        return new UserProfile(\n            Gender.valueOf(parts[0]),\n            Double.parseDouble(parts[1]),\n            Integer.parseInt(parts[2]),\n            Double.parseDouble(parts[3]),\n            ActivityLevel.valueOf(parts[4])\n        );\n    }\n}\n```\n\nIdentify ALL bugs, explain their impact, and provide fixes.",
+          "marks": 8,
+          "isOriginalTask": true,
+          "isCodeTask": true,
+          "subtaskIndex": 15,
+          "hints": [
+            "Resource management issues?",
+            "What if file doesn't exist on load?",
+            "What if food ID doesn't exist in database?",
+            "Data format issues with commas in identifiers?"
+            ],
+          "bugs": [
+            "PrintWriter never closed in finally block - resource leak",
+            "BufferedReader never closed - resource leak",
+            "No FileNotFoundException handling if file doesn't exist",
+            "No null check if foodDatabase.getFood() returns null",
+            "No handling of last log if file doesn't end with ---",
+            "CSV format breaks if identifier contains comma",
+            "No validation of parsed data"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Integration & Edge Cases",
+      "type": "comprehensive",
+      "unlockCriteria": {
+        "previousStageComplete": true,
+        "conceptualQuestions": 6,
+        "timeMinimum": 1500
+      },
+      "substages": [
+        {
+          "name": "Circular Dependency in Composite Foods",
+          "type": "reasoning",
+          "value": "A user creates: PB&J Sandwich (contains PB Sandwich + Jelly), then tries to modify PB Sandwich to include PB&J Sandwich as an ingredient, creating a circular dependency. Describe: (1) Why this causes infinite recursion in calorie calculation, (2) At least two different approaches to detect/prevent this, (3) Which approach you'd implement and why, (4) The performance implications of your chosen approach.",
+          "marks": 6,
+          "aiGenerated": true,
+          "subtaskIndex": 16,
+          "questionType": "scenario-based",
+          "relatedTo": "edge-cases",
+          "hints": [
+            "Think about graph cycle detection",
+            "Consider when to check: creation time vs calculation time",
+            "Analyze DFS vs maintaining acyclic invariant"
+          ],
+          "explanation": "Approaches: (1) DFS cycle detection during addComponent(), (2) Maintain topological order, (3) Detect during calculation with visited set. Best: Prevention at creation time using DFS - O(V+E) but maintains invariant.",
+          "validation": {
+            "method": "solution-completeness",
+            "requiredConcepts": ["circular-dependency", "detection", "prevention", "performance"],
+            "minLength": 220
+          }
+        },
+        {
+          "name": "Implement Cycle Detection",
+          "type": "code-implementation",
+          "value": "Add cycle detection to CompositeFood:\n\n```java\npublic class CompositeFood extends Food {\n    private List<FoodComponent> components;\n    \n    // ... existing code ...\n    \n    public void addComponent(Food food, double servings) {\n        // TODO: Before adding, check if this would create a cycle\n        // If adding 'food' would create a cycle, throw IllegalArgumentException\n        // A cycle exists if 'food' is this CompositeFood OR\n        // if 'food' is a CompositeFood that contains this (directly or indirectly)\n        \n        // Implement cycle detection algorithm here\n    }\n    \n    private boolean wouldCreateCycle(Food food) {\n        // TODO: Implement helper method\n        // Use DFS or BFS to check if adding 'food' creates a cycle\n        // Consider: food might be BasicFood (no cycle) or CompositeFood (check recursively)\n    }\n    \n    private boolean containsFood(Food target, Set<Food> visited) {\n        // TODO: Implement recursive search with visited set\n        // to avoid infinite loops during the check itself\n    }\n}\n```\n\nProvide complete implementation with test cases that verify:\n1. Direct cycle (A contains A) is prevented\n2. Indirect cycle (A contains B, B contains A) is prevented\n3. Deep cycle (A contains B contains C contains A) is prevented\n4. Valid compositions are still allowed",
+          "marks": 9,
+          "isOriginalTask": true,
+          "isCodeTask": true,
+          "subtaskIndex": 17,
+          "hints": [
+            "Visited set prevents infinite loops during detection",
+            "Check identity, not equality",
+            "Consider instanceof to differentiate BasicFood vs CompositeFood"
+          ]
+        },
+        {
+          "name": "Concurrent Modification Edge Case",
+          "type": "reasoning",
+          "value": "Consider this scenario: User has YADA open on two devices (web and mobile), both accessing the same log file. Device A adds an entry at 10:00, Device B adds a different entry at 10:01, then Device A saves (overwriting B's change). How would you modify the persistence layer to handle this? Discuss: (1) Detection mechanism, (2) Conflict resolution strategy, (3) Implementation complexity vs benefit trade-off for a prototype.",
+          "marks": 5,
+          "aiGenerated": true,
+          "subtaskIndex": 18,
+          "questionType": "open-ended",
+          "relatedTo": "real-world-constraints",
+          "hints": [
+            "File modification timestamps",
+            "Version numbers or checksums",
+            "Last-write-wins vs merge strategies"
+          ],
+          "explanation": "Solutions: (1) File timestamp check before save, (2) Version field in file, (3) Lock file. For prototype: timestamp check with user warning is sufficient - simple, detects issue, lets user decide. Full merge is over-engineering.",
+          "validation": {
+            "method": "practicality-assessment",
+            "requiredConcepts": ["concurrency", "conflict-detection", "trade-offs"],
+            "minLength": 180
+          }
+        },
+        {
+          "name": "Memory Optimization Analysis",
+          "type": "reasoning",
+          "value": "Your log has 10,000 entries across 365 days. Most entries reference 50 unique foods. Calculate approximate memory usage for: (1) Naive approach: each LogEntry stores full Food object copy, (2) Flyweight approach: LogEntry stores Food reference, Food objects shared. Assume: Food object = 200 bytes, LogEntry metadata = 50 bytes, reference = 8 bytes. Show your calculations and percentage memory saved.",
+          "marks": 5,
+          "aiGenerated": true,
+          "subtaskIndex": 19,
+          "questionType": "code-analysis",
+          "relatedTo": "optimization",
+          "hints": [
+            "Calculate total for naive: (Food + metadata) * entries",
+            "Calculate total for Flyweight: (Food * unique) + (metadata + ref) * entries",
+            "Show work step by step"
+          ],
+          "explanation": "Naive: (200+50)*10000 = 2.5MB. Flyweight: (200*50)+(50+8)*10000 = 10KB+580KB = 590KB. Savings: 76.4%. Demonstrates significant benefit.",
+          "validation": {
+            "method": "calculation-verification",
+            "requiredConcepts": ["memory-calculation", "flyweight-benefit"],
+            "minLength": 150
+          }
+        },
+        {
+          "name": "Keyword Search Optimization",
+          "type": "code-implementation",
+          "value": "The current keyword search is O(n*m) where n = foods, m = keywords. Implement an inverted index for faster searching:\n\n```java\npublic class FoodSearchIndex {\n    private Map<String, Set<Food>> keywordIndex;\n    private FoodDatabase database;\n    \n    public FoodSearchIndex(FoodDatabase database) {\n        this.database = database;\n        this.keywordIndex = new HashMap<>();\n        buildIndex();\n    }\n    \n    private void buildIndex() {\n        // TODO: Iterate through all foods in database\n        // For each food, for each keyword, add food to that keyword's set\n        // Make keywords lowercase for case-insensitive search\n    }\n    \n    public void addFood(Food food) {\n        // TODO: Add food to existing index\n        // Update index when new food is added to database\n    }\n    \n    public Set<Food> search(List<String> keywords, boolean matchAll) {\n        // TODO: Implement optimized search\n        // If matchAll=true: return intersection of all keyword sets\n        // If matchAll=false: return union of all keyword sets\n        // Handle case where keyword doesn't exist in index\n    }\n    \n    public void removeFood(Food food) {\n        // TODO: Remove food from index\n        // Must remove from all keyword sets it appears in\n    }\n    \n    public void rebuildIndex() {\n        // TODO: Clear and rebuild entire index\n        // Useful after bulk updates\n    }\n}\n```\n\nImplement complete solution and analyze: What's the new time complexity for search with k keywords? What's the space complexity of the index?",
+          "marks": 8,
+          "isOriginalTask": true,
+          "isCodeTask": true,
+          "subtaskIndex": 20,
+          "hints": [
+            "Use Sets to avoid duplicates",
+            "Set intersection/union operations",
+            "Consider HashSet vs TreeSet trade-offs"
+          ]
+        },
+        {
+          "name": "System Integration Test Scenario",
+          "type": "open-ended",
+          "value": "Design a comprehensive test scenario that exercises the entire system: Create a test sequence that includes: (1) Loading initial database, (2) Adding composite food with cycle attempt, (3) Logging meals across 3 dates, (4) Changing calorie calculation method, (5) Performing undo operations, (6) Saving and reloading, (7) Verifying data integrity. Write the detailed test steps, expected results, and what design aspects each step validates.",
+          "marks": 6,
+          "aiGenerated": true,
+          "subtaskIndex": 21,
+          "questionType": "open-ended",
+          "relatedTo": "testing-strategy",
+          "hints": [
+            "Each step should test specific requirement",
+            "Include both positive and negative cases",
+            "Verify persistence and state consistency"
+          ],
+          "explanation": "Test should demonstrate: data loading, validation, business logic, undo mechanism, strategy switching, persistence, and error handling - covering all major components.",
+          "validation": {
+            "method": "coverage-analysis",
+            "requiredConcepts": ["integration-testing", "validation", "persistence"],
+            "minLength": 250
+          }
+        },
+        {
+          "name": "Law of Demeter Violation Fix",
+          "type": "code-debugging",
+          "value": "This code violates Law of Demeter. Identify violations and refactor:\n\n```java\npublic class CalorieReportGenerator {\n    private LogManager logManager;\n    private DietGoalCalculator calculator;\n    \n    public String generateDailyReport(LocalDate date) {\n        StringBuilder report = new StringBuilder();\n        \n        DailyLog log = logManager.getLogs().get(date);\n        double consumed = log.getTotalCalories();\n        \n        UserProfile profile = log.getProfile();\n        calculator.updateProfile(profile);\n        double target = calculator.getTargetCalories();\n        \n        report.append(\"Date: \").append(date).append(\"\\n\");\n        report.append(\"Target: \").append(target).append(\" cal\\n\");\n        report.append(\"Consumed: \").append(consumed).append(\" cal\\n\");\n        report.append(\"Remaining: \").append(target - consumed).append(\" cal\\n\");\n        \n        List<LogEntry> entries = log.getEntries();\n        report.append(\"\\nMeals:\\n\");\n        for (LogEntry entry : entries) {\n            report.append(entry.getFood().getIdentifier())\n                  .append(\" - \")\n                  .append(entry.getServings())\n                  .append(\" servings (\")\n                  .append(entry.getTotalCalories())\n                  .append(\" cal)\\n\");\n        }\n        \n        return report.toString();\n    }\n}\n```\n\nWhat are the violations? How would you refactor? What new methods might you add to which classes?",
+          "marks": 6,
+          "isOriginalTask": true,
+          "isCodeTask": true,
+          "subtaskIndex": 22,
+          "hints": [
+            "Count the dots/chains",
+            "Should external class access internal collections?",
+            "What behavior belongs in DailyLog vs ReportGenerator?"
+          ],
+          "violations": [
+            "logManager.getLogs().get(date) - accessing internal map",
+            "Should add logManager.getLogForDate(date)",
+            "Consider moving report generation to DailyLog itself",
+            "Or add getDailyStats() method to DailyLog that returns summary object"
+          ]
+        },
+        {
+          "name": "Design Critique: Coupling & Cohesion",
+          "type": "open-ended",
+          "value": "Review this design decision: \"The DailyLog class handles: (1) storing log entries, (2) calculating total calories, (3) managing user profile, (4) generating text reports, (5) validating nutritional goals, (6) exporting to CSV format.\" Critique this design using: (1) Single Responsibility Principle, (2) Cohesion analysis, (3) Coupling implications. Propose a better distribution of responsibilities across classes.",
+          "marks": 6,
+          "aiGenerated": true,
+          "subtaskIndex": 23,
+          "questionType": "open-ended",
+          "relatedTo": "design-principles",
+          "hints": [
+            "How many reasons to change?",
+            "Which responsibilities naturally group together?",
+            "Consider separate classes for different concerns"
+          ],
+          "explanation": "Violations: DailyLog has 6+ responsibilities. Better: DailyLog (storage, calorie calc), ReportGenerator (formatting), NutritionalValidator (validation), DataExporter (CSV). Improves cohesion, reduces coupling.",
+          "validation": {
+            "method": "design-quality",
+            "requiredConcepts": ["SRP", "cohesion", "coupling", "separation-of-concerns"],
+            "minLength": 200
+          }
+        },
+        {
+          "name": "Final Implementation: Main Controller",
+          "type": "code-implementation",
+          "value": "Implement the main application controller that ties everything together:\n\n```java\npublic class YADAApplication {\n    private FoodDatabase foodDatabase;\n    private LogManager logManager;\n    private DietGoalCalculator calculator;\n    private CommandManager commandManager;\n    private FoodSearchIndex searchIndex;\n    \n    // File paths\n    private static final String FOOD_DB_FILE = \"foods.txt\";\n    private static final String LOG_FILE = \"daily_logs.txt\";\n    private static final String CONFIG_FILE = \"config.txt\";\n    \n    public void initialize() throws IOException {\n        // TODO: Initialize all components\n        // 1. Load food database\n        // 2. Build search index\n        // 3. Load logs\n        // 4. Load user configuration (default strategy, current profile)\n        // 5. Initialize command manager\n        // Handle file not found gracefully (create defaults)\n    }\n    \n    public void shutdown() throws IOException {\n        // TODO: Save all data\n        // 1. Save food database\n        // 2. Save logs  \n        // 3. Save configuration\n        // Note: undo history is NOT persisted\n    }\n    \n    public void addFoodToLog(String foodId, double servings, LocalDate date) {\n        // TODO: Implement using Command pattern\n        // 1. Get/create DailyLog for date\n        // 2. Find food in database\n        // 3. Create LogEntry\n        // 4. Create and execute AddFoodToLogCommand\n        // Handle errors appropriately\n    }\n    \n    public void removeFoodFromLog(UUID entryId, LocalDate date) {\n        // TODO: Implement using Command pattern\n    }\n    \n    public void undo() {\n        // TODO: Delegate to command manager\n    }\n    \n    public void switchCalculationMethod(String methodName) {\n        // TODO: Get strategy from factory and update calculator\n    }\n    \n    public List<Food> searchFoods(List<String> keywords, boolean matchAll) {\n        // TODO: Use search index for optimized search\n    }\n    \n    public DailySummary getDailySummary(LocalDate date) {\n        // TODO: Get log, calculate summary\n        // Return object with: consumed calories, target calories, difference, entry count\n    }\n    \n    // TODO: Add other necessary methods for complete functionality\n}\n\npublic class DailySummary {\n    // TODO: Define this class to encapsulate daily statistics\n}\n```\n\nProvide complete, production-quality implementation with proper error handling.",
+          "marks": 12,
+          "isOriginalTask": true,
+          "isCodeTask": true,
+          "subtaskIndex": 24,
+          "hints": [
+            "Use try-with-resources for file operations",
+            "Create default files if they don't exist",
+            "Validate all inputs",
+            "Consider factory methods for initialization"
+          ]
+        },
+        {
+          "name": "Reflection: Design Strengths and Weaknesses",
+          "type": "open-ended",
+          "value": "Reflect on your complete YADA implementation. Identify and justify: (1) The TWO strongest aspects of your design (which patterns/principles did you apply well?), (2) The TWO weakest aspects (what would you improve if you had more time?). For each weakness, propose a concrete solution and explain what trade-offs it involves.",
+          "marks": 7,
+          "aiGenerated": true,
+          "subtaskIndex": 25,
+          "questionType": "open-ended",
+          "relatedTo": "design-reflection",
+          "hints": [
+            "Consider extensibility, maintainability, performance",
+            "Be specific about patterns and principles",
+            "Discuss realistic trade-offs (time, complexity, flexibility)"
+          ],
+          "explanation": "Should demonstrate critical thinking about own design, understanding of trade-offs, and ability to identify improvement opportunities while acknowledging constraints.",
+          "validation": {
+            "method": "reflection-depth",
+            "requiredConcepts": ["self-assessment", "trade-offs", "improvement", "justification"],
+            "minLength": 300
+          }
+        }
+      ]
+    }
+  ],
+  "guidelines": [
+    "Focus on object-oriented design principles throughout implementation",
+    "Ensure all design patterns are properly justified and implemented",
+    "Maintain consistent code style and documentation",
+    "Handle edge cases and error conditions gracefully",
+    "Demonstrate understanding of coupling, cohesion, and separation of concerns",
+    "All code must compile and run correctly",
+    "Provide comprehensive testing for critical components",
+    "Balance theoretical understanding with practical implementation skills"
+  ]
+}
