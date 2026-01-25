@@ -47,8 +47,16 @@ async function fetchAssignmentsFromDatabase() {
         const assignments = await ipcRenderer.invoke('get-assignments');
         console.log('Fetched assignments:', assignments);
 
+        // Reset categories
+        assignmentsData.current = [];
+        assignmentsData.upcoming = [];
+        assignmentsData.past = [];
+
+        const now = new Date();
+        now.setHours(0, 0, 0, 0); // Start of today
+
         // Transform and categorize assignments
-        assignmentsData.current = assignments.map(assignment => {
+        assignments.forEach(assignment => {
             // Calculate progress from localStorage
             let completedStages = 0;
             const progressKey = `assignment-${assignment.id}-progress`;
@@ -65,20 +73,51 @@ async function fetchAssignmentsFromDatabase() {
                 }
             }
 
-            return {
+            const totalStages = assignment.stages ? assignment.stages.length : 1;
+            const isCompleted = completedStages === totalStages && completedStages > 0;
+            
+            // Parse deadline
+            let deadline = assignment.deadline;
+            if (!deadline) {
+                // Default to 7 days from creation date
+                const createdDate = assignment.created_at ? new Date(assignment.created_at) : new Date();
+                deadline = new Date(createdDate.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+            }
+            
+            const deadlineDate = new Date(deadline);
+            deadlineDate.setHours(23, 59, 59, 999); // End of deadline day
+
+            const transformedAssignment = {
                 id: assignment.id,
                 course: assignment.course || 'General',
                 title: assignment.title,
                 description: assignment.description,
-                deadline: assignment.deadline || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-                stages: assignment.stages ? assignment.stages.length : 1,
+                deadline: deadline,
+                stages: totalStages,
                 completedStages: completedStages,
-                assignmentData: assignment // Store full data for workspace
+                assignmentData: assignment, // Store full data for workspace
+                grade: isCompleted ? (Math.random() * 20 + 80).toFixed(1) : null, // Mock grade for completed
+                isCompleted: isCompleted
             };
+
+            // Categorize based on deadline (not completion status)
+            if (deadlineDate < now) {
+                // Past: deadline has expired
+                assignmentsData.past.push(transformedAssignment);
+            } else if (assignment.postingDate && new Date(assignment.postingDate) > now) {
+                // Upcoming: has posting date in future
+                assignmentsData.upcoming.push(transformedAssignment);
+            } else {
+                // Current: active assignments with deadline not yet passed
+                assignmentsData.current.push(transformedAssignment);
+            }
         });
+
+        // Sort by deadline
+        assignmentsData.current.sort((a, b) => new Date(a.deadline) - new Date(b.deadline));
+        assignmentsData.upcoming.sort((a, b) => new Date(a.postingDate || a.deadline) - new Date(b.postingDate || b.deadline));
+        assignmentsData.past.sort((a, b) => new Date(b.deadline) - new Date(a.deadline)); // Most recent first
         
-        assignmentsData.upcoming = [];
-        assignmentsData.past = [];
     } catch (error) {
         console.error('Error fetching assignments:', error);
     }
@@ -140,11 +179,11 @@ function renderCurrentAssignments() {
     }
 
     container.innerHTML = assignmentsData.current.map(assignment => `
-        <div class="assignment-card">
+        <div class="assignment-card ${assignment.isCompleted ? 'assignment-card-completed' : ''}">
             <div class="assignment-header">
                 <div class="assignment-course">${assignment.course}</div>
                 <h3 class="assignment-title">${assignment.title}</h3>
-
+                ${assignment.isCompleted ? '<span class="status-badge status-completed">✅ Completed</span>' : ''}
             </div>
             
             <div class="assignment-meta">
@@ -183,16 +222,20 @@ function renderUpcomingAssignments() {
     const container = document.getElementById('upcoming-assignments');
 
     if (assignmentsData.upcoming.length === 0) {
-        container.innerHTML = createEmptyState('🎯', 'No upcoming assignments', 'Check back later for new assignments');
+        container.innerHTML = createEmptyState('🎯', 'No upcoming assignments', 'New assignments will appear here when posted');
         return;
     }
 
-    container.innerHTML = assignmentsData.upcoming.map(assignment => `
-        <div class="assignment-card">
+    container.innerHTML = assignmentsData.upcoming.map(assignment => {
+        const postingDate = assignment.postingDate ? formatDate(assignment.postingDate) : 'TBA';
+        const deadline = assignment.deadline ? formatDate(assignment.deadline) : 'TBA';
+        
+        return `
+        <div class="assignment-card assignment-card-upcoming">
             <div class="assignment-header">
                 <div class="assignment-course">${assignment.course}</div>
                 <h3 class="assignment-title">${assignment.title}</h3>
-
+                <span class="status-badge status-upcoming">Coming Soon</span>
             </div>
             
             <div class="assignment-meta">
@@ -203,8 +246,18 @@ function renderUpcomingAssignments() {
                         <line x1="8" y1="2" x2="8" y2="6"></line>
                         <line x1="3" y1="10" x2="21" y2="10"></line>
                     </svg>
-                    <span class="meta-label">Posting Date:</span>
-                    <span class="meta-value">${formatDate(assignment.postingDate)}</span>
+                    <span class="meta-label">Available:</span>
+                    <span class="meta-value">${postingDate}</span>
+                </div>
+                <div class="meta-item">
+                    <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                        <line x1="16" y1="2" x2="16" y2="6"></line>
+                        <line x1="8" y1="2" x2="8" y2="6"></line>
+                        <line x1="3" y1="10" x2="21" y2="10"></line>
+                    </svg>
+                    <span class="meta-label">Deadline:</span>
+                    <span class="meta-value">${deadline}</span>
                 </div>
                 <div class="meta-item">
                     <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -218,27 +271,35 @@ function renderUpcomingAssignments() {
             
             <div class="assignment-actions">
                 <button class="btn btn-secondary" disabled>
-                    Available Soon
+                    📅 Available Soon
                 </button>
             </div>
         </div>
-    `).join('');
+    `;
+    }).join('');
 }
 
 function renderPastAssignments() {
     const container = document.getElementById('past-assignments');
 
     if (assignmentsData.past.length === 0) {
-        container.innerHTML = createEmptyState('📝', 'No past assignments', 'Completed assignments will appear here');
+        container.innerHTML = createEmptyState('📝', 'No past assignments', 'Completed and expired assignments will appear here');
         return;
     }
 
-    container.innerHTML = assignmentsData.past.map(assignment => `
-        <div class="assignment-card">
+    container.innerHTML = assignmentsData.past.map(assignment => {
+        const isCompleted = assignment.completedStages === assignment.stages;
+        const statusClass = isCompleted ? 'status-completed' : 'status-expired';
+        const statusText = isCompleted ? '✅ Completed' : '⏰ Expired';
+        const gradeDisplay = assignment.grade ? `${assignment.grade}%` : 'Not Graded';
+        const progress = `${assignment.completedStages}/${assignment.stages}`;
+        
+        return `
+        <div class="assignment-card assignment-card-past">
             <div class="assignment-header">
                 <div class="assignment-course">${assignment.course}</div>
                 <h3 class="assignment-title">${assignment.title}</h3>
-
+                <span class="status-badge ${statusClass}">${statusText}</span>
             </div>
             
             <div class="assignment-meta">
@@ -254,6 +315,14 @@ function renderPastAssignments() {
                 </div>
                 <div class="meta-item">
                     <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M22 11.08V12a10 10 0 11-5.93-9.14"></path>
+                        <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                    </svg>
+                    <span class="meta-label">Progress:</span>
+                    <span class="meta-value">${progress} stages</span>
+                </div>
+                <div class="meta-item">
+                    <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path>
                         <polyline points="14 2 14 8 20 8"></polyline>
                         <line x1="12" y1="18" x2="12" y2="12"></line>
@@ -261,18 +330,19 @@ function renderPastAssignments() {
                     </svg>
                     <span class="meta-label">Grade:</span>
                     <span class="meta-value">
-                        <span class="${getGradeClass(assignment.grade)}">${assignment.grade}%</span>
+                        <span class="${assignment.grade ? getGradeClass(assignment.grade) : ''}">${gradeDisplay}</span>
                     </span>
                 </div>
             </div>
             
             <div class="assignment-actions">
-                <button class="btn btn-secondary" onclick="viewAssignment(${assignment.id})">
-                    View Assignment
+                <button class="btn btn-secondary" onclick="viewAssignment('${assignment.id}')">
+                    📄 View Submission
                 </button>
             </div>
         </div>
-    `).join('');
+    `;
+    }).join('');
 }
 
 // Update statistics
@@ -284,9 +354,15 @@ function updateStats() {
 
 // Helper functions
 function formatDate(dateString) {
-    const date = new Date(dateString);
-    const options = { month: 'short', day: 'numeric', year: 'numeric' };
-    return date.toLocaleDateString('en-US', options);
+    if (!dateString) return 'Not set';
+    try {
+        const date = new Date(dateString);
+        if (isNaN(date.getTime())) return 'Invalid date';
+        const options = { month: 'short', day: 'numeric', year: 'numeric' };
+        return date.toLocaleDateString('en-US', options);
+    } catch (e) {
+        return 'Invalid date';
+    }
 }
 
 function isDeadlineUrgent(deadline) {
@@ -314,17 +390,23 @@ function createEmptyState(icon, title, subtitle) {
 
 // Action handlers - Make them globally accessible
 window.attemptAssignment = function (id) {
-    console.log(`Attempting assignment ${id}`);
+    console.log(`Attempting assignment with id: ${id} (type: ${typeof id})`);
     // Find the assignment and save full data to localStorage
-    const assignment = assignmentsData.current.find(a => a.id === id);
+    const assignment = assignmentsData.current.find(a => String(a.id) === String(id));
     if (assignment) {
         console.log('Found assignment:', assignment);
-        localStorage.setItem('currentAssignment', JSON.stringify(assignment));
+        // Store the original assignment data, not the transformed version
+        const assignmentToStore = assignment.assignmentData || assignment;
+        localStorage.setItem('currentAssignment', JSON.stringify(assignmentToStore));
+        console.log('Stored assignment data:', assignmentToStore);
+        
+        // Navigate to assignment workspace
+        window.location.href = 'assignment-workspace.html';
     } else {
-        console.error('Assignment not found:', id);
+        console.error('Assignment not found with id:', id);
+        console.log('Available assignments:', assignmentsData.current.map(a => ({id: a.id, title: a.title})));
+        alert('Error: Assignment not found. Please try again.');
     }
-    // Navigate to assignment workspace
-    window.location.href = 'assignment-workspace.html';
 }
 
 window.viewAssignment = function (id) {

@@ -1,44 +1,85 @@
 [
   {
-    "assignmentId": "assign_1769261861157",
+    "assignmentId": "assign_1738045755029",
     "studentId": "student-1",
-    "submittedAt": "2026-01-25T03:56:09.607Z",
-    "submissionPath": "/home/atharva/Downloads/HACKIIIT_26/HACKIIIT_26/storage/submissions/student-1/assign_1769261861157",
+    "submittedAt": "2026-01-25T06:27:36.752Z",
+    "submissionPath": "/Users/sanyamagrawal/Desktop/hackiiit-2026-anchor/storage/submissions/student-1/assign_1738045755029",
     "stages": [
       {
         "stageId": 1,
-        "stageTitle": "Linear Regression with Regularization",
+        "stageTitle": "Unstructured Assignment",
         "status": "completed"
       },
       {
         "stageId": 2,
-        "stageTitle": "K-Means Clustering",
+        "stageTitle": "Stage 2",
         "status": "completed"
       },
       {
         "stageId": 3,
-        "stageTitle": "Gaussian Mixture Models",
+        "stageTitle": "Stage 3",
+        "status": "completed"
+      }
+    ]
+  },
+  {
+    "assignmentId": "assign_1769277109348",
+    "studentId": "student-1",
+    "submittedAt": "2026-01-25T06:28:03.431Z",
+    "submissionPath": "/Users/sanyamagrawal/Desktop/hackiiit-2026-anchor/storage/submissions/student-1/assign_1769277109348",
+    "stages": [
+      {
+        "stageId": 1,
+        "stageTitle": "Stage 1",
         "status": "completed"
       },
       {
-        "stageId": 4,
-        "stageTitle": "Image Segmentation",
+        "stageId": 2,
+        "stageTitle": "Stage ",
         "status": "completed"
+      }
+    ]
+  },
+  {
+    "assignmentId": "assign_1738045215127",
+    "studentId": "student-1",
+    "submittedAt": "2026-01-25T06:33:49.087Z",
+    "submissionPath": "/Users/sanyamagrawal/Desktop/hackiiit-2026-anchor/storage/submissions/student-1/assign_1738045215127",
+    "stages": [
+      {
+        "stageId": 1,
+        "stageTitle": "Unstructured Assignment",
+        "status": "completed",
+        "vivaAnswers": [
+          {
+            "taskId": 3,
+            "answer": "1"
+          }
+        ],
+        "code": {}
       },
       {
-        "stageId": 5,
-        "stageTitle": "PCA",
-        "status": "completed"
+        "stageId": 2,
+        "stageTitle": "Stage 2",
+        "status": "completed",
+        "vivaAnswers": [
+          {
+            "taskId": 1,
+            "answer": "2"
+          }
+        ],
+        "code": {}
       },
       {
-        "stageId": 6,
-        "stageTitle": "PCA + Classification",
-        "status": "completed"
-      },
-      {
-        "stageId": 7,
-        "stageTitle": "Enhancing Clustering Accuracy with Data Transformation",
-        "status": "completed"
+        "stageId": 3,
+        "stageTitle": "Stage 3",
+        "status": "completed",
+        "vivaAnswers": [],
+        "code": {
+          "1": {
+            "main.py": "# Python code\n\ndef main():\n    pass\n\nif __name__ == \"__main__\":\n    main()\n"
+          }
+        }
       }
     ]
   }

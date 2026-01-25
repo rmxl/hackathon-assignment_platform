@@ -64,11 +64,15 @@ function getStudentId() {
 function loadAssignmentData() {
     const storedAssignment = localStorage.getItem('currentAssignment');
     console.log('Loading assignment from localStorage');
+    console.log('Raw stored assignment:', storedAssignment);
     
     if (storedAssignment) {
         try {
             const assignment = JSON.parse(storedAssignment);
-            return transformAssignmentData(assignment);
+            console.log('Parsed assignment:', assignment);
+            const transformed = transformAssignmentData(assignment);
+            console.log('Transformed assignment:', transformed);
+            return transformed;
         } catch (e) {
             console.error('Error parsing assignment data:', e);
         }

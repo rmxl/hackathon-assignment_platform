@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VibeCheck - Assignment Workspace</title>
+    <link rel="stylesheet" href="workspace-styles.css">
+    <link rel="stylesheet" href="workspace-new.css">
+    <!-- CodeMirror styles -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/material-darker.min.css">
+</head>
+<body>
+    <!-- Top Navigation Bar -->
+    <div class="top-nav">
+        <div class="nav-left">
+            <button class="back-btn" onclick="goBack()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M19 12H5M12 19l-7-7 7-7"/>
+                </svg>
+                <span>Back to Assignments</span>
+            </button>
+            <div class="assignment-info">
+                <h2 id="assignment-title">Loading...</h2>
+                <p id="assignment-course">...</p>
+            </div>
+        </div>
+        <div class="nav-right">
+            <button class="btn-secondary" onclick="toggleFileExplorer()" style="margin-right: 1rem;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                </svg>
+                Files
+            </button>
+            <div class="timer">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <path d="M12 6v6l4 2"/>
+                </svg>
+                <span id="elapsed-time">00:00</span>
+            </div>
+            <button class="save-btn" onclick="saveWork()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/>
+                    <path d="M17 21v-8H7v8M7 3v5h8"/>
+                </svg>
+                Save Progress
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="workspace-container">
+        <!-- Left Sidebar - Stages -->
+        <div class="stages-sidebar">
+            <div class="sidebar-header">
+                <h3>Assignment Stages</h3>
+                <div class="overall-progress">
+                    <div class="progress-circle" id="overall-progress">
+                        <span id="progress-text">0%</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="stages-list" id="stages-list">
+                <!-- Stages will be dynamically loaded -->
+            </div>
+
+            <div class="sidebar-footer">
+                <button class="submit-btn" onclick="submitAssignment()" disabled>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 11l3 3L22 4"/>
+                        <path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>
+                    </svg>
+                    Submit Assignment
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Work Area -->
+        <div class="work-area">
+            <!-- Stage Content -->
+            <div class="stage-content" id="stage-content">
+                <div class="stage-header">
+                    <div class="stage-title">
+                        <span class="stage-badge" id="current-stage-badge">Stage 1</span>
+                        <h3 id="current-stage-title">Loading...</h3>
+                    </div>
+                    <div class="stage-actions">
+                        <button class="btn-secondary" onclick="showHints()">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"/>
+                                <path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/>
+                                <circle cx="12" cy="17" r="0.5" fill="currentColor"/>
+                            </svg>
+                            Hints
+                        </button>
+                    </div>
+                </div>
+
+                <div class="stage-description" id="stage-description">
+                    <p>Loading stage description...</p>
+                </div>
+
+                <!-- Tasks will be dynamically loaded here -->
+            </div>
+        </div>
+
+        <!-- Right Sidebar - File Explorer (Optional, can be toggled) -->
+        <div class="file-explorer-sidebar" id="file-explorer">
+            <div class="file-explorer-header">
+                <h3>Files</h3>
+                <button class="close-file-explorer" onclick="toggleFileExplorer()" title="Close">
+                    ✕
+                </button>
+            </div>
+            <div class="file-tree-container" id="explorer-content">
+                <!-- File tree will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Hints Modal -->
+    <div class="modal" id="hints-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>💡 Hints</h3>
+                <button class="close-modal" onclick="closeModal('hints-modal')">×</button>
+            </div>
+            <div class="modal-body" id="hints-body">
+                <!-- Hints will be shown here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Integrated Terminal Panel -->
+    <div class="terminal-panel" id="terminal-panel">
+        <div class="terminal-header">
+            <div class="terminal-tabs">
+                <button class="terminal-tab active" data-terminal="1">Terminal 1</button>
+                <button class="terminal-new-tab" onclick="createNewTerminal()" title="New Terminal">+</button>
+            </div>
+            <div class="terminal-controls">
+                <button class="terminal-control-btn" onclick="clearTerminal()" title="Clear Terminal">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6h14z"/>
+                    </svg>
+                </button>
+                <button class="terminal-control-btn" onclick="toggleTerminalSize()" title="Maximize/Minimize">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3"/>
+                    </svg>
+                </button>
+                <button class="terminal-control-btn" onclick="toggleTerminal()" title="Close Terminal">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <div class="terminal-body" id="terminal-body">
+            <div class="terminal-output" id="terminal-output"></div>
+            <div class="terminal-input-line">
+                <span class="terminal-prompt">$</span>
+                <input type="text" class="terminal-input" id="terminal-input" 
+                    placeholder="Type command and press Enter..." 
+                    autocomplete="off" 
+                    spellcheck="false">
+            </div>
+        </div>
+    </div>
+
+    <!-- Terminal Toggle Button (fixed at bottom) -->
+    <button class="terminal-toggle-btn" id="terminal-toggle-btn" onclick="toggleTerminal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="4 17 10 11 4 5"/>
+            <line x1="12" y1="19" x2="20" y2="19"/>
+        </svg>
+        <span>Terminal</span>
+    </button>
+
+    <!-- CodeMirror scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+    
+    <!-- Load modules -->
+    <script src="fileManager.js"></script>
+    <script src="editorManager.js"></script>
+    <script src="fileExplorer.js"></script>
+    <script src="workspace.js"></script>
+</body>
+</html>

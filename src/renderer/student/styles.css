@@ -393,6 +393,10 @@ body {
 
 .assignment-header {
     margin-bottom: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    position: relative;
 }
 
 .assignment-course {
@@ -401,7 +405,6 @@ body {
     text-transform: uppercase;
     letter-spacing: 1px;
     font-weight: 600;
-    margin-bottom: 8px;
 }
 
 .assignment-title {
@@ -409,6 +412,50 @@ body {
     font-weight: 600;
     color: var(--text-primary);
     margin-bottom: 8px;
+}
+
+/* Status Badges */
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-top: 4px;
+    width: fit-content;
+}
+
+.status-upcoming {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+
+.status-completed {
+    background: linear-gradient(135deg, #00d4aa 0%, #00a8cc 100%);
+    color: white;
+}
+
+.status-expired {
+    background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+    color: white;
+}
+
+/* Assignment Card Variants */
+.assignment-card-upcoming {
+    border-left: 4px solid #667eea;
+}
+
+.assignment-card-past {
+    border-left: 4px solid #7d7d9e;
+    opacity: 0.95;
+}
+
+.assignment-card-completed {
+    border-left: 4px solid #00d4aa;
 }
 
 .assignment-description {
