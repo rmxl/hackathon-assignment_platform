@@ -1817,5 +1817,371 @@
     ],
     "id": "assign_1769332647219",
     "created_at": "2026-01-25T09:17:27.219Z"
+  },
+  {
+    "id": "assign_1769333630646",
+    "title": "Operating Systems: Process Management & Concurrency",
+    "description": "Deep dive into OS kernel concepts including process scheduling, system calls, synchronization primitives, and deadlock prevention through rigorous implementation and analysis.",
+    "course": "Debug Course",
+    "deadline": "2026-02-01T09:33:50.646Z",
+    "constraints": {
+      "noCopyPaste": true,
+      "noSelection": true,
+      "allowPause": true
+    },
+    "stages": [
+      {
+        "id": 1,
+        "name": "Stage 1: Foundational Concepts",
+        "title": "Stage 1: Foundational Concepts",
+        "description": "Master process lifecycle state transitions and fundamental scheduling theory.",
+        "status": "active",
+        "substages": [
+          {
+            "id": 1,
+            "name": "Reasoning: Process State Transitions",
+            "title": "Reasoning: Process State Transitions",
+            "type": "open-ended",
+            "originalType": "reasoning",
+            "value": "A process transitions from READY to RUNNING state. During execution, it makes a blocking I/O request to read from disk. Trace the complete state transition sequence until the process completes execution. Explain what causes each transition and which OS component (Scheduler, Interrupt Handler) is responsible.",
+            "question": "A process transitions from READY to RUNNING state. During execution, it makes a blocking I/O request to read from disk. Trace the complete state transition sequence until the process completes execution. Explain what causes each transition and which OS component (Scheduler, Interrupt Handler) is responsible.",
+            "codeTemplate": "",
+            "marks": 4,
+            "hints": [],
+            "explanation": "",
+            "language": "python",
+            "validation": {
+              "minLength": 150,
+              "keywords": [
+                "RUNNING",
+                "WAITING",
+                "READY",
+                "scheduler",
+                "interrupt"
+              ]
+            },
+            "testCases": [],
+            "solutionCode": ""
+          },
+          {
+            "id": 2,
+            "name": "Design: Scheduling Algorithm Trade-offs",
+            "title": "Design: Scheduling Algorithm Trade-offs",
+            "type": "open-ended",
+            "originalType": "reasoning",
+            "value": "You're designing an OS for a real-time stock trading system where some processes handle critical trades (must execute within 50ms) and others handle analytics (can tolerate delays). Would you choose Round Robin, Priority Scheduling, or a custom algorithm? Justify your choice by analyzing worst-case response times and starvation risks.",
+            "question": "You're designing an OS for a real-time stock trading system where some processes handle critical trades (must execute within 50ms) and others handle analytics (can tolerate delays). Would you choose Round Robin, Priority Scheduling, or a custom algorithm? Justify your choice by analyzing worst-case response times and starvation risks.",
+            "codeTemplate": "",
+            "marks": 5,
+            "hints": [],
+            "explanation": "",
+            "language": "python",
+            "validation": {
+              "minLength": 200,
+              "keywords": [
+                "latency",
+                "determinism",
+                "priority-inversion"
+              ]
+            },
+            "testCases": [],
+            "solutionCode": ""
+          },
+          {
+            "id": 3,
+            "name": "Analysis: Context Switch Overhead",
+            "title": "Analysis: Context Switch Overhead",
+            "type": "open-ended",
+            "originalType": "reasoning",
+            "value": "Given a system where context switch takes 2ms, time quantum is 10ms, and processes require 50ms of CPU time on average. Calculate the effective CPU utilization. If you reduce time quantum to 5ms, how does this impact throughput and responsiveness? Show your calculations.",
+            "question": "Given a system where context switch takes 2ms, time quantum is 10ms, and processes require 50ms of CPU time on average. Calculate the effective CPU utilization. If you reduce time quantum to 5ms, how does this impact throughput and responsiveness? Show your calculations.",
+            "codeTemplate": "",
+            "marks": 5,
+            "hints": [],
+            "explanation": "",
+            "language": "python",
+            "validation": {
+              "minLength": 120,
+              "keywords": [
+                "utilization",
+                "quantum",
+                "overhead"
+              ]
+            },
+            "testCases": [],
+            "solutionCode": ""
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "name": "Stage 2: Core Scheduler Implementation",
+        "title": "Stage 2: Core Scheduler Implementation",
+        "description": "Implement standard scheduling algorithms and debug common logic errors.",
+        "status": "locked",
+        "substages": [
+          {
+            "id": 4,
+            "name": "Code Completion: FCFS Scheduler",
+            "title": "Code Completion: FCFS Scheduler",
+            "type": "code",
+            "originalType": "code-completion",
+            "value": "Complete the FCFS scheduler implementation. Calculate `completion_time`, `turnaround_time`, and `waiting_time` correctly.",
+            "question": "Complete the FCFS scheduler implementation. Calculate `completion_time`, `turnaround_time`, and `waiting_time` correctly.",
+            "codeTemplate": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Process {\n    int pid;\n    int arrival_time;\n    int burst_time;\n    int completion_time;\n    int turnaround_time;\n    int waiting_time;\n} Process;\n\nvoid calculate_times(Process processes[], int n) {\n    int current_time = 0;\n    \n    for (int i = 0; i < n; i++) {\n        // TODO: Calculate completion_time (Handle idle CPU case)\n        \n        // TODO: Calculate turnaround_time\n        \n        // TODO: Calculate waiting_time\n    }\n}\n\nvoid print_metrics(Process processes[], int n) {\n    // TODO: Calculate and print averages\n}\n\nint main() {\n    Process processes[] = {\n        {1, 0, 5, 0, 0, 0},\n        {2, 2, 3, 0, 0, 0},\n        {3, 4, 1, 0, 0, 0},\n        {4, 6, 4, 0, 0, 0}\n    };\n    calculate_times(processes, 4);\n    print_metrics(processes, 4);\n    return 0;\n}",
+            "marks": 8,
+            "hints": [],
+            "explanation": "",
+            "language": "c",
+            "validation": null,
+            "testCases": [],
+            "solutionCode": ""
+          },
+          {
+            "id": 5,
+            "name": "Debugging: Round Robin Logic",
+            "title": "Debugging: Round Robin Logic",
+            "type": "code",
+            "originalType": "debugging",
+            "value": "The following Round Robin scheduler has multiple bugs causing incorrect time tracking and potential infinite loops. Identify and fix lines involving `remaining_time` updates.",
+            "question": "The following Round Robin scheduler has multiple bugs causing incorrect time tracking and potential infinite loops. Identify and fix lines involving `remaining_time` updates.",
+            "codeTemplate": "#include <stdio.h>\n#include <stdbool.h>\n\n#define MAX 10\n#define TIME_QUANTUM 2\n\ntypedef struct {\n    int pid;\n    int burst_time;\n    int remaining_time;\n} Process;\n\nvoid round_robin(Process processes[], int n) {\n    int time = 0;\n    int completed = 0;\n    \n    while (completed < n) {\n        for (int i = 0; i < n; i++) {\n            if (processes[i].remaining_time > 0) {\n                if (processes[i].remaining_time > TIME_QUANTUM) {\n                    time = time + TIME_QUANTUM;\n                    // BUG: This operator is wrong\n                    processes[i].remaining_time =- TIME_QUANTUM;\n                } else {\n                    // BUG check logic here\n                    time = time + processes[i].burst_time;\n                    processes[i].remaining_time = 0;\n                    completed++;\n                    printf(\"Process %d completed at time %d\\n\", processes[i].pid, time);\n                }\n            }\n        }\n    }\n}",
+            "marks": 7,
+            "hints": [],
+            "explanation": "",
+            "language": "c",
+            "validation": null,
+            "testCases": [],
+            "solutionCode": ""
+          },
+          {
+            "id": 6,
+            "name": "Implementation: Priority Scheduler with Aging",
+            "title": "Implementation: Priority Scheduler with Aging",
+            "type": "code",
+            "originalType": "code-completion",
+            "value": "Implement a preemptive priority scheduler that prevents starvation using an aging mechanism. Requirements: Lower priority # = higher priority. Increase priority of waiting processes every 5 time units.",
+            "question": "Implement a preemptive priority scheduler that prevents starvation using an aging mechanism. Requirements: Lower priority # = higher priority. Increase priority of waiting processes every 5 time units.",
+            "codeTemplate": "#include <stdio.h>\n#include <limits.h>\n#include <stdbool.h>\n\ntypedef struct {\n    int pid;\n    int arrival_time;\n    int burst_time;\n    int priority;  // Lower is higher priority\n    int remaining_time;\n    int waiting_time;\n    int last_age_time;\n} Process;\n\nvoid priority_scheduler_with_aging(Process processes[], int n) {\n    int time = 0;\n    int completed = 0;\n    // TODO: Main scheduling loop\n    // 1. Find highest priority process available at time `time`\n    // 2. Run for 1 unit\n    // 3. Increment counters\n    // 4. Age waiting processes every 5 units\n}",
+            "marks": 10,
+            "hints": [],
+            "explanation": "",
+            "language": "c",
+            "validation": null,
+            "testCases": [],
+            "solutionCode": ""
+          },
+          {
+            "id": 7,
+            "name": "Code Fix: SJF Implementation",
+            "title": "Code Fix: SJF Implementation",
+            "type": "code",
+            "originalType": "code-fix",
+            "value": "This Shortest Job First implementation produces incorrect results. Issues include waiting time calculation and tie-breaking logic. Fix all errors.",
+            "question": "This Shortest Job First implementation produces incorrect results. Issues include waiting time calculation and tie-breaking logic. Fix all errors.",
+            "codeTemplate": "void sjf_non_preemptive(Process processes[], int n) {\n    int current_time = 0;\n    int completed_count = 0;\n    \n    while (completed_count < n) {\n        int shortest_idx = -1;\n        int shortest_burst = 99999;\n        \n        for (int i = 0; i < n; i++) {\n            // BUG: Check this tie-breaking condition carefully\n            if (!processes[i].completed && processes[i].arrival_time <= current_time) {\n                if (processes[i].burst_time <= shortest_burst) {\n                    shortest_burst = processes[i].burst_time;\n                    shortest_idx = i;\n                }\n            }\n        }\n        if (shortest_idx != -1) {\n            // ... execution logic\n        }\n    }\n}",
+            "marks": 6,
+            "hints": [],
+            "explanation": "",
+            "language": "c",
+            "validation": null,
+            "testCases": [],
+            "solutionCode": ""
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "name": "Stage 3: System Calls & Advanced Concurrency",
+        "title": "Stage 3: System Calls & Advanced Concurrency",
+        "description": "Simulate Kernel structures and solve multi-threading race conditions.",
+        "status": "locked",
+        "substages": [
+          {
+            "id": 8,
+            "name": "Implementation: Fork() & Exec() Simulation",
+            "title": "Implementation: Fork() & Exec() Simulation",
+            "type": "code",
+            "originalType": "code-completion",
+            "value": "Implement simplified `fork()` (create process copy) and `exec()` (replace process image) system calls using a Process Control Block (PCB) structure.",
+            "question": "Implement simplified `fork()` (create process copy) and `exec()` (replace process image) system calls using a Process Control Block (PCB) structure.",
+            "codeTemplate": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#define MAX_PROCESSES 10\n\ntypedef struct {\n    int pid;\n    int parent_pid;\n    char state[20];\n    char program_name[50];\n} PCB;\n\nPCB process_table[MAX_PROCESSES];\nint process_count = 0;\nint next_pid = 1;\n\nint my_fork(int parent_pid) {\n    // TODO: Create child process entry in process table\n    return -1;\n}\n\nint my_exec(int pid, const char* program) {\n    // TODO: Replace process program with new program\n    return -1;\n}\n\nint main() {\n    return 0;\n}",
+            "marks": 8,
+            "hints": [],
+            "explanation": "",
+            "language": "c",
+            "validation": null,
+            "testCases": [],
+            "solutionCode": ""
+          },
+          {
+            "id": 9,
+            "name": "Analysis: Convoy Effect",
+            "title": "Analysis: Convoy Effect",
+            "type": "open-ended",
+            "originalType": "reasoning",
+            "value": "Given processes P1(20ms), P2(2ms), P3(3ms), P4(2ms) arriving at t=0. Compare FCFS vs SJF average waiting times. Explain why the difference occurs (Convoy Effect) and practical implications.",
+            "question": "Given processes P1(20ms), P2(2ms), P3(3ms), P4(2ms) arriving at t=0. Compare FCFS vs SJF average waiting times. Explain why the difference occurs (Convoy Effect) and practical implications.",
+            "codeTemplate": "",
+            "marks": 6,
+            "hints": [],
+            "explanation": "",
+            "language": "python",
+            "validation": null,
+            "testCases": [],
+            "solutionCode": ""
+          },
+          {
+            "id": 10,
+            "name": "Debugging: Race Condition in Scheduler",
+            "title": "Debugging: Race Condition in Scheduler",
+            "type": "code",
+            "originalType": "debugging",
+            "value": "This multi-threaded scheduler code has a race condition in the `ready_queue` access. Identify it and wrap the critical section with a mutex.",
+            "question": "This multi-threaded scheduler code has a race condition in the `ready_queue` access. Identify it and wrap the critical section with a mutex.",
+            "codeTemplate": "#include <stdio.h>\n#include <pthread.h>\n#include <unistd.h>\n\nint ready_queue[10];\nint queue_size = 0;\npthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;\n\nvoid* producer(void* arg) {\n    for (int i = 0; i < 5; i++) {\n        // RACE CONDITION: queue_size is not protected\n        ready_queue[queue_size] = i;\n        queue_size++;\n        printf(\"Added process %d\\n\", i);\n        usleep(100);\n    }\n    return NULL;\n}",
+            "marks": 7,
+            "hints": [],
+            "explanation": "",
+            "language": "c",
+            "validation": null,
+            "testCases": [],
+            "solutionCode": ""
+          },
+          {
+            "id": 11,
+            "name": "Design: Multi-Level Feedback Queue",
+            "title": "Design: Multi-Level Feedback Queue",
+            "type": "open-ended",
+            "originalType": "reasoning",
+            "value": "Design a MLFQ scheduler for System, Interactive, and Batch processes. Specify queue structure, algorithms for each, and promotion/demotion criteria. Justify for fairness vs throughput.",
+            "question": "Design a MLFQ scheduler for System, Interactive, and Batch processes. Specify queue structure, algorithms for each, and promotion/demotion criteria. Justify for fairness vs throughput.",
+            "codeTemplate": "",
+            "marks": 8,
+            "hints": [],
+            "explanation": "",
+            "language": "python",
+            "validation": {
+              "minLength": 250
+            },
+            "testCases": [],
+            "solutionCode": ""
+          },
+          {
+            "id": 12,
+            "name": "Code Fix: Deadlock in Mutexes",
+            "title": "Code Fix: Deadlock in Mutexes",
+            "type": "code",
+            "originalType": "code-fix",
+            "value": "The code below causes a deadlock because two threads acquire `mutex1` and `mutex2` in different orders. Fix it by enforcing a consistent locking order.",
+            "question": "The code below causes a deadlock because two threads acquire `mutex1` and `mutex2` in different orders. Fix it by enforcing a consistent locking order.",
+            "codeTemplate": "void* thread1_func(void* arg) {\n    pthread_mutex_lock(&mutex1);\n    sleep(1);\n    pthread_mutex_lock(&mutex2); // Waits for T2\n    // ...\n    pthread_mutex_unlock(&mutex2);\n    pthread_mutex_unlock(&mutex1);\n    return NULL;\n}\n\nvoid* thread2_func(void* arg) {\n    pthread_mutex_lock(&mutex2);\n    sleep(1);\n    pthread_mutex_lock(&mutex1); // Waits for T1 -> Deadlock\n    // ...\n    return NULL;\n}",
+            "marks": 6,
+            "hints": [],
+            "explanation": "",
+            "language": "c",
+            "validation": null,
+            "testCases": [],
+            "solutionCode": ""
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "name": "Stage 4: Edge Cases & Optimization",
+        "title": "Stage 4: Edge Cases & Optimization",
+        "description": "Handle extreme scenarios and optimize system performance.",
+        "status": "locked",
+        "substages": [
+          {
+            "id": 13,
+            "name": "Edge Case: Zero Burst Time",
+            "title": "Edge Case: Zero Burst Time",
+            "type": "open-ended",
+            "originalType": "edge-case-generation",
+            "value": "A process arrives with burst_time = 0. Usage of 0 burst time generally implies instant completion or logic error. Analyze behavior for FCFS, SJF, RR. Should the scheduler reject it or handle it?",
+            "question": "A process arrives with burst_time = 0. Usage of 0 burst time generally implies instant completion or logic error. Analyze behavior for FCFS, SJF, RR. Should the scheduler reject it or handle it?",
+            "codeTemplate": "",
+            "marks": 5,
+            "hints": [],
+            "explanation": "",
+            "language": "python",
+            "validation": null,
+            "testCases": [],
+            "solutionCode": ""
+          },
+          {
+            "id": 14,
+            "name": "Implementation: Circular Process Table",
+            "title": "Implementation: Circular Process Table",
+            "type": "code",
+            "originalType": "code-completion",
+            "value": "Implement a circular buffer for a fixed-size Process Table that handles overflow by overwriting the oldest finished process (or rejecting if all busy).",
+            "question": "Implement a circular buffer for a fixed-size Process Table that handles overflow by overwriting the oldest finished process (or rejecting if all busy).",
+            "codeTemplate": "#include <stdio.h>\n#define MAX_PROCESSES 5\n\ntypedef struct {\n    int pid;\n    int valid;\n} ProcessEntry;\n\ntypedef struct {\n    ProcessEntry entries[MAX_PROCESSES];\n    int head;\n    int tail;\n    int count;\n} ProcessTable;\n\nint add_process(ProcessTable* pt, int pid) {\n    // TODO: Add process ring buffer logic\n}",
+            "marks": 8,
+            "hints": [],
+            "explanation": "",
+            "language": "c",
+            "validation": null,
+            "testCases": [],
+            "solutionCode": ""
+          },
+          {
+            "id": 15,
+            "name": "Implementation: SRTF Scheduler",
+            "title": "Implementation: SRTF Scheduler",
+            "type": "code",
+            "originalType": "code-completion",
+            "value": "Implement a complete Shortest Remaining Time First (SRTF) scheduler. This is the preemptive version of SJF. Ensure context switches occur immediately when a shorter job arrives.",
+            "question": "Implement a complete Shortest Remaining Time First (SRTF) scheduler. This is the preemptive version of SJF. Ensure context switches occur immediately when a shorter job arrives.",
+            "codeTemplate": "void srtf_scheduler(Process processes[], int n) {\n    // TODO: Implement SRTF\n    // 1. Maintain remaining time for all processes\n    // 2. At every time unit, pick process with min remaining time\n    // 3. Handle preemption event\n}",
+            "marks": 10,
+            "hints": [],
+            "explanation": "",
+            "language": "c",
+            "validation": null,
+            "testCases": [],
+            "solutionCode": ""
+          },
+          {
+            "id": 16,
+            "name": "Implementation: IPC Message Queue",
+            "title": "Implementation: IPC Message Queue",
+            "type": "code",
+            "originalType": "code-completion",
+            "value": "Implement a simple Message Queue for IPC. Supports `send_message` and `receive_message`. Use a FIFO buffer.",
+            "question": "Implement a simple Message Queue for IPC. Supports `send_message` and `receive_message`. Use a FIFO buffer.",
+            "codeTemplate": "#include <stdio.h>\n#define MAX_MESSAGES 10\n\ntypedef struct {\n    int sender; \n    int receiver;\n    char msg[50];\n} Message;\n\nint send_message(int from, int to, char* msg) {\n    // TODO: Add to queue\n}\n\nint receive_message(int pid, char* buffer) {\n    // TODO: Scan for message to `pid`, return sender ID\n}",
+            "marks": 9,
+            "hints": [],
+            "explanation": "",
+            "language": "c",
+            "validation": null,
+            "testCases": [],
+            "solutionCode": ""
+          },
+          {
+            "id": 17,
+            "name": "Reasoning: Priority Inversion Solutions",
+            "title": "Reasoning: Priority Inversion Solutions",
+            "type": "open-ended",
+            "originalType": "reasoning",
+            "value": "Compare Priority Inheritance vs Priority Ceiling protocols for solving Priority Inversion. Which one is easier to implement in a kernel and why?",
+            "question": "Compare Priority Inheritance vs Priority Ceiling protocols for solving Priority Inversion. Which one is easier to implement in a kernel and why?",
+            "codeTemplate": "",
+            "marks": 8,
+            "hints": [],
+            "explanation": "",
+            "language": "python",
+            "validation": null,
+            "testCases": [],
+            "solutionCode": ""
+          }
+        ]
+      }
+    ],
+    "createdAt": "2026-01-25T09:33:50.646Z",
+    "created_at": "2026-01-25T09:33:50.646Z"
   }
 ]

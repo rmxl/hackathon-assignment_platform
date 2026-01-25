@@ -343,7 +343,7 @@ function renderTabs() {
 
 function renderSubstageCard(sub, stageIndex, subIndex) {
     const badgeClass = `badge-${sub.type || 'default'}`;
-    
+
     // Basic HTML escaping
     const escapeHtml = (text) => {
         if (!text) return '';
@@ -517,57 +517,57 @@ document.addEventListener('DOMContentLoaded', () => {
     const debugBtn = document.getElementById('load-debug-btn');
     if (debugBtn) {
         debugBtn.addEventListener('click', async () => {
-             const statusText = document.getElementById('upload-status');
-             if(statusText) {
-                 statusText.innerText = 'Loading debug assignment...';
-                 statusText.style.color = 'var(--text-color)';
-             }
-             
-             try {
+            const statusText = document.getElementById('upload-status');
+            if (statusText) {
+                statusText.innerText = 'Loading debug assignment...';
+                statusText.style.color = 'var(--text-color)';
+            }
+
+            try {
                 // Determined absolute path to del.json usually relative to where electron started
                 // We use 'chell.json' now for the robust structure
                 const response = await ipcRenderer.invoke('load-debug-assignment', 'chell.json');
                 console.log("Debug Response:", response);
-                 
-                if(response.success) {
-                     // Directly set the stages to global state
-                     stages = response.data.substages; // The parser's new "substages" property (was tasks)
-                     // Actually parser returns assignment -> stages. 
-                     // And each stage has substages.
-                     // Wait, `stages` variable in app.js is the list of stages.
-                     // result.data is the assignment object.
-                     stages = response.data.stages;
-                     
-                     // Update Metadata UI
-                     const titleInput = document.getElementById('assign-title');
-                     const descInput = document.getElementById('assign-desc');
-                     
-                     if(titleInput) titleInput.value = response.data.title;
-                     if(descInput) descInput.value = response.data.description;
-                     
-                     // Constraints
-                     if (response.data.constraints) {
+
+                if (response.success) {
+                    // Directly set the stages to global state
+                    stages = response.data.substages; // The parser's new "substages" property (was tasks)
+                    // Actually parser returns assignment -> stages. 
+                    // And each stage has substages.
+                    // Wait, `stages` variable in app.js is the list of stages.
+                    // result.data is the assignment object.
+                    stages = response.data.stages;
+
+                    // Update Metadata UI
+                    const titleInput = document.getElementById('assign-title');
+                    const descInput = document.getElementById('assign-desc');
+
+                    if (titleInput) titleInput.value = response.data.title;
+                    if (descInput) descInput.value = response.data.description;
+
+                    // Constraints
+                    if (response.data.constraints) {
                         const noCopy = document.getElementById('no-copy-paste');
                         const noSel = document.getElementById('no-selection');
-                        if(noCopy) noCopy.checked = response.data.constraints.noCopyPaste;
-                        if(noSel) noSel.checked = response.data.constraints.noSelection;
-                     }
+                        if (noCopy) noCopy.checked = response.data.constraints.noCopyPaste;
+                        if (noSel) noSel.checked = response.data.constraints.noSelection;
+                    }
 
-                     renderTabs(); // Re-render the cards (renderTabs is the correct function name)
-                     
-                     if(statusText) {
-                         statusText.innerText = '✅ Debug Loaded & Saved!';
-                         statusText.style.color = 'var(--success-color)';
-                     }
-                     alert("Debug Assignment Loaded Successfully!");
+                    renderTabs(); // Re-render the cards (renderTabs is the correct function name)
+
+                    if (statusText) {
+                        statusText.innerText = '✅ Debug Loaded & Saved!';
+                        statusText.style.color = 'var(--success-color)';
+                    }
+                    alert("Debug Assignment Loaded Successfully!");
                 } else {
-                     if(statusText) statusText.innerText = 'Error loading debug.';
-                     alert("Error: " + response.error);
+                    if (statusText) statusText.innerText = 'Error loading debug.';
+                    alert("Error: " + response.error);
                 }
-             } catch (err) {
-                 console.error(err);
-                 alert("IPC Error: " + err.message);
-             }
+            } catch (err) {
+                console.error(err);
+                alert("IPC Error: " + err.message);
+            }
         });
     }
     // ------------------------------------------
@@ -1034,14 +1034,14 @@ document.addEventListener('DOMContentLoaded', () => {
             // Find student answer from submission data
             let studentAnswer = 'No answer provided.';
             const taskId = tIdx + 1; // Task IDs are 1-based
-            
+
             console.log(`Task ${taskId} (${task.name}):`, {
                 type: task.type,
                 subStage: subStage,
                 hasVivaAnswers: subStage?.vivaAnswers ? 'yes' : 'no',
                 hasCode: subStage?.code ? 'yes' : 'no'
             });
-            
+
             if (subStage) {
                 // Check for viva answers (open-ended questions)
                 if (subStage.vivaAnswers && Array.isArray(subStage.vivaAnswers)) {
@@ -1051,7 +1051,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         console.log(`  -> Found viva answer (${studentAnswer.length} chars)`);
                     }
                 }
-                
+
                 // Check for code submissions
                 if (subStage.code && typeof subStage.code === 'object') {
                     const codeData = subStage.code[taskId];
@@ -1062,9 +1062,9 @@ document.addEventListener('DOMContentLoaded', () => {
                         if (codeEntries.length > 0) {
                             // Store filename for language detection
                             task._studentCodeFile = codeEntries[0][0];
-                            
+
                             // Combine all files if multiple
-                            studentAnswer = codeEntries.map(([filename, code]) => 
+                            studentAnswer = codeEntries.map(([filename, code]) =>
                                 codeEntries.length > 1 ? `// File: ${filename}\n${code}` : code
                             ).join('\n\n');
                             console.log(`  -> Found code (${studentAnswer.length} chars)`);
@@ -1122,19 +1122,19 @@ document.addEventListener('DOMContentLoaded', () => {
                 ${answerHtml}
              `;
             contentArea.appendChild(taskDiv);
-            
+
             // Initialize CodeMirror for code tasks
             if (task.type === 'code' || task.type === 'coding') {
                 const codeEditorId = `code-editor-${stageIndex}-${taskId}`;
                 const terminalId = `term-${stageIndex}-${taskId}`;
                 const statusId = `status-${stageIndex}-${taskId}`;
-                
+
                 setTimeout(() => {
                     const editorElement = document.getElementById(codeEditorId);
                     console.log('Initializing CodeMirror:', codeEditorId, editorElement ? 'found' : 'NOT FOUND');
                     console.log('CodeMirror available:', typeof CodeMirror !== 'undefined');
                     console.log('Student answer length:', studentAnswer.length);
-                    
+
                     if (editorElement) {
                         if (typeof CodeMirror !== 'undefined') {
                             try {
@@ -1148,9 +1148,9 @@ document.addEventListener('DOMContentLoaded', () => {
                                     lineWrapping: true,
                                     viewportMargin: Infinity
                                 });
-                                
+
                                 // Store code and create run function
-                                window[`runStudentCode_${stageIndex}_${taskId}`] = function() {
+                                window[`runStudentCode_${stageIndex}_${taskId}`] = function () {
                                     runStudentCode(editor.getValue(), terminalId, statusId);
                                 };
                                 console.log('CodeMirror initialized successfully');
@@ -1158,7 +1158,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                 console.error('CodeMirror error:', e);
                                 // Fallback to plain pre/code
                                 editorElement.innerHTML = `<pre style="background:#272822; color:#f8f8f2; padding:15px; border-radius:8px; overflow:auto; margin:0; max-height:500px;"><code>${studentAnswer.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code></pre>`;
-                                window[`runStudentCode_${stageIndex}_${taskId}`] = function() {
+                                window[`runStudentCode_${stageIndex}_${taskId}`] = function () {
                                     runStudentCode(studentAnswer, terminalId, statusId);
                                 };
                             }
@@ -1166,7 +1166,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             console.warn('CodeMirror not loaded, using fallback');
                             // Fallback to plain pre/code
                             editorElement.innerHTML = `<pre style="background:#272822; color:#f8f8f2; padding:15px; border-radius:8px; overflow:auto; margin:0; max-height:500px; line-height:1.6; font-family: monospace; font-size:14px;"><code>${studentAnswer.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code></pre>`;
-                            window[`runStudentCode_${stageIndex}_${taskId}`] = function() {
+                            window[`runStudentCode_${stageIndex}_${taskId}`] = function () {
                                 runStudentCode(studentAnswer, terminalId, statusId);
                             };
                         }
@@ -1243,7 +1243,7 @@ document.addEventListener('DOMContentLoaded', () => {
             calculateTotalScore();
 
             const totalScore = parseFloat(document.getElementById('total-grade-display').textContent) || 0;
-            
+
             // Create custom feedback modal instead of prompt
             const modalHTML = `
                 <div id="feedback-modal" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; z-index: 10000;">
@@ -1257,15 +1257,15 @@ document.addEventListener('DOMContentLoaded', () => {
                     </div>
                 </div>
             `;
-            
+
             document.body.insertAdjacentHTML('beforeend', modalHTML);
             document.getElementById('feedback-input').focus();
             document.getElementById('feedback-input').select();
-            
-            document.getElementById('submit-feedback-btn').onclick = async function() {
+
+            document.getElementById('submit-feedback-btn').onclick = async function () {
                 const overallFeedback = document.getElementById('feedback-input').value;
                 document.getElementById('feedback-modal').remove();
-                
+
                 const payload = {
                     assignmentId: window.currentSubmission.assignmentId,
                     studentId: window.currentSubmission.studentId,
@@ -1276,16 +1276,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 };
 
                 try {
-                const result = await ipcRenderer.invoke('save-grade', payload);
-                if (result.success) {
-                    // Show Success Modal
-                    const successModal = document.createElement('div');
-                    successModal.style.cssText = `
+                    const result = await ipcRenderer.invoke('save-grade', payload);
+                    if (result.success) {
+                        // Show Success Modal
+                        const successModal = document.createElement('div');
+                        successModal.style.cssText = `
                         position: fixed; top: 0; left: 0; width: 100%; height: 100%;
                         background: rgba(0,0,0,0.85); backdrop-filter: blur(5px);
                         display: flex; justify-content: center; align-items: center; z-index: 10000;
                     `;
-                    successModal.innerHTML = `
+                        successModal.innerHTML = `
                         <div style="background: #1e1e2e; padding: 40px; border-radius: 12px; border: 1px solid #4ecdc4; text-align: center; box-shadow: 0 0 50px rgba(78, 205, 196, 0.2); animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);">
                             <div style="font-size: 4rem; margin-bottom: 20px;">🎉</div>
                             <h2 style="color: #4ecdc4; margin-bottom: 10px;">Assignment Graded!</h2>
@@ -1296,14 +1296,14 @@ document.addEventListener('DOMContentLoaded', () => {
                         </div>
                         <style>@keyframes popIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }</style>
                     `;
-                    document.body.appendChild(successModal);
+                        document.body.appendChild(successModal);
 
-                } else {
-                    alert("Error saving grades: " + result.error);
+                    } else {
+                        alert("Error saving grades: " + result.error);
+                    }
+                } catch (e) {
+                    alert("System Error: " + e.message);
                 }
-            } catch (e) {
-                alert("System Error: " + e.message);
-            }
             };
         };
     }
@@ -1476,7 +1476,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         document.getElementById('assign-title').value = assignment.title || '';
         document.getElementById('assign-desc').value = assignment.description || '';
-        
+
         // Set deadline - use existing or default to 7 days from now
         let deadline = assignment.deadline;
         if (!deadline || deadline.trim() === '') {
@@ -1575,22 +1575,22 @@ document.addEventListener('DOMContentLoaded', () => {
     // Helper function to get CodeMirror mode based on file extension or language
     function getCodeMirrorMode(fileOrType) {
         if (!fileOrType) return 'python';
-        
+
         const lower = fileOrType.toLowerCase();
-        
+
         // Check file extension
         if (lower.endsWith('.py')) return 'python';
         if (lower.endsWith('.js')) return 'javascript';
         if (lower.endsWith('.java')) return 'text/x-java';
         if (lower.endsWith('.cpp') || lower.endsWith('.c') || lower.endsWith('.h')) return 'text/x-c++src';
-        
+
         // Check type
         if (lower.includes('python')) return 'python';
         if (lower.includes('javascript') || lower.includes('js')) return 'javascript';
         if (lower.includes('java')) return 'text/x-java';
         if (lower.includes('cpp') || lower.includes('c++')) return 'text/x-c++src';
         if (lower.includes('code') || lower.includes('coding')) return 'python'; // default
-        
+
         return 'python'; // default fallback
     }
 
@@ -1636,19 +1636,35 @@ document.addEventListener('DOMContentLoaded', () => {
                 constraints,
                 stages: questions
             };
-            
+
             // Only include ID if it's a valid existing assignment
             if (currentAssignmentId && currentAssignmentId !== null) {
                 assignmentPayload.id = currentAssignmentId;
             }
 
-            console.log("Publishing:", assignmentPayload);
-            const result = await ipcRenderer.invoke('save-assignment', assignmentPayload);
+            // Disable button to prevent double-click
+            publishBtn.disabled = true;
+            publishBtn.style.opacity = '0.5';
+            publishBtn.innerText = 'Publishing...';
 
-            if (result.success) {
-                alert("Assignment Published Successfully!");
-            } else {
-                alert("Failed to publish: " + result.error);
+            try {
+                console.log("Publishing:", assignmentPayload);
+                const result = await ipcRenderer.invoke('save-assignment', assignmentPayload);
+
+                if (result.success) {
+                    alert("Assignment Published Successfully!");
+                    // Optional: redirect or reset form here if needed
+                } else {
+                    alert("Failed to publish: " + result.error);
+                }
+            } catch (error) {
+                console.error("Publish Error:", error);
+                alert("An unexpected error occurred: " + error.message);
+            } finally {
+                // Re-enable button
+                publishBtn.disabled = false;
+                publishBtn.style.opacity = '1';
+                publishBtn.innerText = 'Publish Assignment';
             }
         });
     }
