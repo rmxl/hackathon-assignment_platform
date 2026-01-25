@@ -48,9 +48,18 @@ const {
   saveStudentFile
 } = require('./backend/database');
 const { suggestTask } = require('./backend/llmService');
+const aiAssistant = require('./backend/aiAssistantService');
 
 // Setup code execution
 setupCodeExecutionHandlers();
+
+ipcMain.handle('ai-generate-questions', async (event, problemStatement) => {
+  return aiAssistant.generateClarifyingQuestions(problemStatement);
+});
+
+ipcMain.handle('ai-generate-code', async (event, problemStatement, qaPairs, language) => {
+  return aiAssistant.generateCodeFromContext(problemStatement, qaPairs, language);
+});
 
 ipcMain.handle('parse-pdf', async (event, buffer, apiKey) => {
   try {

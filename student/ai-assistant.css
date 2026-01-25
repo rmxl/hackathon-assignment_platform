@@ -1,0 +1,210 @@
+/* AI Assistant Modal Styles */
+
+.ai-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.7);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    backdrop-filter: blur(5px);
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.3s ease;
+}
+
+.ai-modal-overlay.active {
+    opacity: 1;
+    visibility: visible;
+}
+
+.ai-modal {
+    background: #1e1e2f;
+    width: 600px;
+    max-width: 90%;
+    max-height: 80vh;
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    border: 1px solid #333;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.ai-modal-header {
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid #333;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #252538;
+}
+
+.ai-modal-header h3 {
+    margin: 0;
+    color: #fff;
+    font-size: 1.2rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.ai-modal-header .close-btn {
+    background: none;
+    border: none;
+    color: #888;
+    cursor: pointer;
+    font-size: 1.5rem;
+    transition: color 0.2s;
+}
+
+.ai-modal-header .close-btn:hover {
+    color: #fff;
+}
+
+.ai-modal-body {
+    padding: 1.5rem;
+    overflow-y: auto;
+    flex: 1;
+}
+
+.ai-modal-footer {
+    padding: 1rem 1.5rem;
+    border-top: 1px solid #333;
+    display: flex;
+    justify-content: flex-end;
+    background: #252538;
+    gap: 10px;
+}
+
+/* Loading State */
+.ai-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 200px;
+    gap: 1rem;
+    color: #aaa;
+}
+
+.spinner {
+    width: 40px;
+    height: 40px;
+    border: 4px solid #333;
+    border-top-color: #4CAF50;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* Questions Form */
+.ai-questions-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.ai-question-item {
+    background: #2a2a3c;
+    padding: 1rem;
+    border-radius: 8px;
+    border-left: 4px solid #4CAF50;
+}
+
+.ai-question-category {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    color: #4CAF50;
+    margin-bottom: 0.5rem;
+    display: inline-block;
+    padding: 2px 6px;
+    background: rgba(76, 175, 80, 0.1);
+    border-radius: 4px;
+}
+
+.ai-question-text {
+    margin-bottom: 1rem;
+    color: #eee;
+    font-weight: 500;
+}
+
+.ai-answer-input {
+    width: 100%;
+    padding: 0.8rem;
+    background: #1a1a2e;
+    border: 1px solid #444;
+    border-radius: 4px;
+    color: #fff;
+    resize: vertical;
+    min-height: 60px;
+    font-family: inherit;
+}
+
+.ai-answer-input:focus {
+    outline: none;
+    border-color: #4CAF50;
+}
+
+/* Buttons */
+.ai-btn {
+    padding: 0.6rem 1.2rem;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    font-weight: 500;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.ai-btn-primary {
+    background: #4CAF50;
+    color: white;
+}
+
+.ai-btn-primary:hover {
+    background: #45a049;
+}
+
+.ai-btn-secondary {
+    background: #444;
+    color: white;
+}
+
+.ai-btn-secondary:hover {
+    background: #555;
+}
+
+.ai-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Activate Button in Workspace */
+.ai-assistant-trigger {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.9rem;
+    margin-right: 10px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+}
+
+.ai-assistant-trigger:hover {
+    filter: brightness(1.1);
+}

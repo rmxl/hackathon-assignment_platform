@@ -1235,3 +1235,170 @@ window.addEventListener('beforeunload', () => {
     saveWork();
     if (timerInterval) clearInterval(timerInterval);
 });
+
+// ============================================================================
+// AI ASSISTANT LOGIC
+// ============================================================================
+
+let aiState = {
+    step: 'idle',
+    questions: [],
+    answers: {}
+};
+
+async function openAiAssistant() {
+    const modal = document.getElementById('ai-modal-overlay');
+    if (modal) modal.classList.add('active');
+    
+    await initAiConversation();
+}
+
+function closeAiAssistant() {
+    const modal = document.getElementById('ai-modal-overlay');
+    if (modal) modal.classList.remove('active');
+    aiState.step = 'idle';
+}
+
+async function initAiConversation() {
+    renderAiLoading("Analyzing problem and generating design questions...");
+    aiState.step = 'loading-questions';
+    
+    let problemStatement = "No Problem Selected";
+    try {
+        // Try to capture visible problem description
+        const descEl = document.getElementById('stage-description');
+        if (descEl) {
+             // Clean up text
+             problemStatement = descEl.innerText;
+             
+             // Add Title context if available
+             if (assignmentData && assignmentData.stages && assignmentData.stages[currentStageIndex]) {
+                 problemStatement = "Title: " + assignmentData.stages[currentStageIndex].title + "\n\n" + problemStatement;
+             }
+        }
+    } catch(e) { console.error("Error capturing context:", e); }
+
+    try {
+        // Check for electron IPC
+        if (!window.electron || !window.electron.ipcRenderer) {
+            console.warn("Electron IPC not found, using simulation mode.");
+            // Handle without electron? Or just fail gracefully?
+            // The service has mock backup, but we need IPC to reach it.
+            // If we are strictly in browser without Electron, this will fail.
+            // Assuming Electron environment as per context.
+        }
+
+        const result = await window.electron.ipcRenderer.invoke('ai-generate-questions', problemStatement);
+        
+        if (result && result.questions) {
+            aiState.questions = result.questions;
+            aiState.step = 'showing-questions';
+            renderAiQuestions(result.questions);
+        } else {
+            renderAiError("Failed to generate questions.");
+        }
+    } catch (error) {
+        console.error(error);
+        renderAiError("Error communicating with AI Assistant: " + error.message);
+    }
+}
+
+function renderAiLoading(message) {
+    const body = document.getElementById('ai-modal-body');
+    if (!body) return;
+    
+    body.innerHTML = `
+        <div class="ai-loading">
+            <div class="spinner"></div>
+            <p>${message}</p>
+        </div>
+    `;
+    const nextBtn = document.getElementById('ai-next-btn');
+    if (nextBtn) nextBtn.disabled = true;
+}
+
+function renderAiQuestions(questions) {
+    const body = document.getElementById('ai-modal-body');
+    if (!body) return;
+    
+    let html = '<div class="ai-questions-form">';
+    
+    questions.forEach((q, index) => {
+        html += `
+            <div class="ai-question-item">
+                <div class="ai-question-category">${q.category || 'Concept'}</div>
+                <div class="ai-question-text">${q.text}</div>
+                <textarea class="ai-answer-input" id="ai-answer-${index}" placeholder="Type your answer here..."></textarea>
+            </div>
+        `;
+    });
+    
+    html += '</div>';
+    body.innerHTML = html;
+    
+    const nextBtn = document.getElementById('ai-next-btn');
+    if (nextBtn) {
+        nextBtn.innerText = "Generate Code";
+        nextBtn.disabled = false;
+        nextBtn.onclick = handleAiSubmitAnswers;
+    }
+}
+
+async function handleAiSubmitAnswers() {
+    const answers = [];
+    let allAnswered = true;
+    
+    aiState.questions.forEach((q, index) => {
+        const el = document.getElementById(`ai-answer-${index}`);
+        const val = el ? el.value.trim() : "";
+        if (!val) allAnswered = false;
+        answers.push({ question: q.text, answer: val });
+    });
+    
+    if (!allAnswered) {
+        // specific alert implementation or standard
+        alert("Please answer all questions to proceed.");
+        return;
+    }
+    
+    renderAiLoading("Designing and generating code...");
+    aiState.step = 'loading-code';
+    
+    // Re-capture context
+    let problemStatement = ""; 
+    try {
+       const descEl = document.getElementById('stage-description');
+       if (descEl) problemStatement = descEl.innerText;
+       if (assignmentData && assignmentData.stages && assignmentData.stages[currentStageIndex]) {
+             problemStatement = "Title: " + assignmentData.stages[currentStageIndex].title + "\n\n" + problemStatement;
+       }
+    } catch(e) {}
+    
+    try {
+        const code = await window.electron.ipcRenderer.invoke('ai-generate-code', problemStatement, answers, currentLanguage || 'python');
+        
+        if (editorManager && editorManager.updateContent) {
+            editorManager.updateContent(code);
+        } else {
+            console.warn("Editor Manager not found, assuming Global CodeMirror");
+            // Fallback for simple CodeMirror setups if editorManager isn't fully init
+             const editor = document.querySelector('.CodeMirror').CodeMirror;
+             if (editor) editor.setValue(code);
+        }
+        
+        closeAiAssistant();
+        
+    } catch (error) {
+         console.error(error);
+         renderAiError("Failed to generate code.");
+    }
+}
+
+function renderAiError(msg) {
+    const body = document.getElementById('ai-modal-body');
+    if (body) body.innerHTML = `<div style="color: #ff6b6b; text-align: center; padding: 2rem;">${msg}</div>`;
+}
+
+// Global Exports
+window.openAiAssistant = openAiAssistant;
+window.closeAiAssistant = closeAiAssistant;
