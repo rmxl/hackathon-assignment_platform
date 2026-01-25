@@ -397,6 +397,12 @@ function createCodingSection(task, stageId) {
                     </button>
                 </div>
                 <div class="editor-actions">
+                    <button class="ai-assistant-trigger" onclick="openAiAssistantForTask(${task.id}, ${stageId})" title="Ask AI Assistant">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+                            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+                        </svg>
+                        AI
+                    </button>
                     <button class="btn-run" onclick="runTaskCode(${stageId}, ${task.id})">
                         ▶️ Run
                     </button>
@@ -1243,10 +1249,30 @@ window.addEventListener('beforeunload', () => {
 let aiState = {
     step: 'idle',
     questions: [],
-    answers: {}
+    answers: {},
+    activeTaskId: null,
+    activeStageId: null,
+    currentProblemStatement: ""
 };
 
-async function openAiAssistant() {
+async function openAiAssistantForTask(taskId, stageId) {
+    aiState.activeTaskId = taskId;
+    aiState.activeStageId = stageId;
+    
+    // Find context from assignmentData
+    aiState.currentProblemStatement = "No Task Selected";
+    try {
+        const stage = assignmentData.stages.find(s => s.id === stageId);
+        const task = stage ? stage.tasks.find(t => t.id === taskId) : null;
+        if (task) {
+            aiState.currentProblemStatement = `Task: ${task.name}\n\n${task.question}`;
+            // Optional: Include stage title for more context
+            if (stage) aiState.currentProblemStatement = `Stage: ${stage.title}\n` + aiState.currentProblemStatement;
+        }
+    } catch (e) {
+        console.error("Error finding task context:", e);
+    }
+
     const modal = document.getElementById('ai-modal-overlay');
     if (modal) modal.classList.add('active');
     
@@ -1263,29 +1289,12 @@ async function initAiConversation() {
     renderAiLoading("Analyzing problem and generating design questions...");
     aiState.step = 'loading-questions';
     
-    let problemStatement = "No Problem Selected";
-    try {
-        // Try to capture visible problem description
-        const descEl = document.getElementById('stage-description');
-        if (descEl) {
-             // Clean up text
-             problemStatement = descEl.innerText;
-             
-             // Add Title context if available
-             if (assignmentData && assignmentData.stages && assignmentData.stages[currentStageIndex]) {
-                 problemStatement = "Title: " + assignmentData.stages[currentStageIndex].title + "\n\n" + problemStatement;
-             }
-        }
-    } catch(e) { console.error("Error capturing context:", e); }
+    const problemStatement = aiState.currentProblemStatement;
 
     try {
         // Check for electron IPC
         if (!window.electron || !window.electron.ipcRenderer) {
             console.warn("Electron IPC not found, using simulation mode.");
-            // Handle without electron? Or just fail gracefully?
-            // The service has mock backup, but we need IPC to reach it.
-            // If we are strictly in browser without Electron, this will fail.
-            // Assuming Electron environment as per context.
         }
 
         const result = await window.electron.ipcRenderer.invoke('ai-generate-questions', problemStatement);
@@ -1295,11 +1304,11 @@ async function initAiConversation() {
             aiState.step = 'showing-questions';
             renderAiQuestions(result.questions);
         } else {
-            renderAiError("Failed to generate questions.");
+            renderAiError("Failed to generate questions. Please try again.");
         }
     } catch (error) {
         console.error(error);
-        renderAiError("Error communicating with AI Assistant: " + error.message);
+        renderAiError("Error communicating with AI Assistant: " + (error.message || "Unknown error"));
     }
 }
 
@@ -1356,32 +1365,37 @@ async function handleAiSubmitAnswers() {
     });
     
     if (!allAnswered) {
-        // specific alert implementation or standard
-        alert("Please answer all questions to proceed.");
+        alert("Please answer all questions to proceed. The best code comes from good design consideration.");
         return;
     }
     
-    renderAiLoading("Designing and generating code...");
+    renderAiLoading("Designing and generating robust code...");
     aiState.step = 'loading-code';
     
-    // Re-capture context
-    let problemStatement = ""; 
-    try {
-       const descEl = document.getElementById('stage-description');
-       if (descEl) problemStatement = descEl.innerText;
-       if (assignmentData && assignmentData.stages && assignmentData.stages[currentStageIndex]) {
-             problemStatement = "Title: " + assignmentData.stages[currentStageIndex].title + "\n\n" + problemStatement;
-       }
-    } catch(e) {}
+    const problemStatement = aiState.currentProblemStatement;
     
     try {
-        const code = await window.electron.ipcRenderer.invoke('ai-generate-code', problemStatement, answers, currentLanguage || 'python');
+        // Resolve target language
+        let targetLanguage = 'python';
+        if (editorManager) {
+            const editorInfo = editorManager.getEditor(aiState.activeTaskId, aiState.activeStageId);
+            if (editorInfo && editorInfo.language) {
+                targetLanguage = editorInfo.language;
+            }
+        }
+
+        const code = await window.electron.ipcRenderer.invoke('ai-generate-code', problemStatement, answers, targetLanguage);
         
-        if (editorManager && editorManager.updateContent) {
-            editorManager.updateContent(code);
+        // Inject Code into specific editor
+        if (editorManager) {
+            const editorInfo = editorManager.getEditor(aiState.activeTaskId, aiState.activeStageId);
+            if (editorInfo && editorInfo.editor) {
+                editorInfo.editor.setValue(code);
+            } else {
+                 console.warn("Target editor instance not found.");
+            }
         } else {
-            console.warn("Editor Manager not found, assuming Global CodeMirror");
-            // Fallback for simple CodeMirror setups if editorManager isn't fully init
+            // Fallback for non-modular
              const editor = document.querySelector('.CodeMirror').CodeMirror;
              if (editor) editor.setValue(code);
         }
@@ -1400,5 +1414,5 @@ function renderAiError(msg) {
 }
 
 // Global Exports
-window.openAiAssistant = openAiAssistant;
+window.openAiAssistantForTask = openAiAssistantForTask;
 window.closeAiAssistant = closeAiAssistant;
