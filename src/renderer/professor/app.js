@@ -547,10 +547,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     // Constraints
                     if (response.data.constraints) {
-                        const noCopy = document.getElementById('no-copy-paste');
-                        const noSel = document.getElementById('no-selection');
-                        if (noCopy) noCopy.checked = response.data.constraints.noCopyPaste;
-                        if (noSel) noSel.checked = response.data.constraints.noSelection;
+                        // Constraints removed from UI
                     }
 
                     renderTabs(); // Re-render the cards (renderTabs is the correct function name)
@@ -636,9 +633,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         if (data.description) document.getElementById('assign-desc').value = data.description;
 
                         if (data.constraints) {
-                            if (data.constraints.noCopyPaste) document.getElementById('no-copy-paste').checked = true;
-                            if (data.constraints.noSelection) document.getElementById('no-selection').checked = true;
-                            if (data.constraints.allowPause === false) document.getElementById('allow-pause').checked = false;
+                            // Constraints removed from UI
                         }
 
                         if (data.guidelines && data.guidelines.length > 0) {
@@ -1490,9 +1485,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('assign-deadline').value = localDateTime;
 
         if (assignment.constraints) {
-            document.getElementById('no-copy-paste').checked = assignment.constraints.noCopyPaste || false;
-            document.getElementById('no-selection').checked = assignment.constraints.noSelection || false;
-            document.getElementById('allow-pause').checked = assignment.constraints.allowPause !== false;
+            // Constraints removed from UI
         }
 
         stages = [];
@@ -1528,49 +1521,7 @@ document.addEventListener('DOMContentLoaded', () => {
         alert('Assignment loaded for editing. Make your changes and click "Publish Assignment" to update.');
     };
 
-    window.exportAssignment = async function (id) {
-        const assignments = await ipcRenderer.invoke('get-assignments');
-        const assignment = assignments.find(a => a.id === id);
-
-        if (!assignment) {
-            alert('Assignment not found');
-            return;
-        }
-
-        const dataStr = JSON.stringify(assignment, null, 2);
-        const dataBlob = new Blob([dataStr], { type: 'application/json' });
-
-        const url = URL.createObjectURL(dataBlob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `${assignment.title.replace(/\s+/g, '_')}_${id}.json`;
-
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
-
-        const toast = document.createElement('div');
-        toast.style.cssText = `
-            position: fixed;
-            top: 20px;
-            right: 20px;
-            background: linear-gradient(135deg, #4ecdc4, #44a08d);
-            color: white;
-            padding: 16px 24px;
-            border-radius: 8px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-            z-index: 10000;
-            animation: slideIn 0.3s ease;
-        `;
-        toast.textContent = `✅ Assignment exported: ${assignment.title}`;
-        document.body.appendChild(toast);
-
-        setTimeout(() => {
-            toast.style.animation = 'slideOut 0.3s ease';
-            setTimeout(() => toast.remove(), 300);
-        }, 3000);
-    };
+    // Export function removed
 
     // Helper function to get CodeMirror mode based on file extension or language
     function getCodeMirrorMode(fileOrType) {
@@ -1602,10 +1553,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const description = document.getElementById('assign-desc').value;
             const deadline = document.getElementById('assign-deadline').value;
 
+            // Constraints removed from UI, defaulting to permissive values
             const constraints = {
-                noCopyPaste: document.getElementById('no-copy-paste').checked,
-                noSelection: document.getElementById('no-selection').checked,
-                allowPause: document.getElementById('allow-pause').checked
+                noCopyPaste: false,
+                noSelection: false,
+                allowPause: true
             };
 
             const questions = [];

@@ -8,7 +8,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="stages.css">
-    
+
     <!-- CodeMirror for syntax highlighting -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/monokai.min.css">
@@ -87,9 +87,8 @@
             <header>
                 <h1>Create New Assignment</h1>
                 <div class="header-actions">
-                    <button class="btn btn-outline" id="load-debug-btn" style="border-color: #ff4444; color: #ffffff;">Load Debug (chell.json)</button>
-                    <button class="btn btn-outline" id="save-draft-btn">Save Draft</button>
-                    <button class="btn btn-outline" id="export-btn">Export JSON</button>
+                    <button class="btn btn-outline" id="load-debug-btn"
+                        style="border-color: #ff4444; color: #ffffff;">Load Debug (chell.json)</button>
                     <button class="btn btn-primary" id="publish-btn">Publish Assignment</button>
                 </div>
             </header>
@@ -161,32 +160,9 @@
                         </div>
 
                         <div class="form-group">
-                            <label>Description & Context</label>
+                            <label>Guidelines</label>
                             <textarea id="assign-desc" rows="4"
-                                placeholder="Describe the problem context..."></textarea>
-                        </div>
-
-                        <h3 style="margin: 15px 0; color: var(--primary-color);">Constraints & Rules</h3>
-                        <div class="toggle-group">
-                            <span class="toggle-label">Disable Copy/Paste</span>
-                            <label class="switch">
-                                <input type="checkbox" id="no-copy-paste">
-                                <span class="slider"></span>
-                            </label>
-                        </div>
-                        <div class="toggle-group">
-                            <span class="toggle-label">Disable Text Selection</span>
-                            <label class="switch">
-                                <input type="checkbox" id="no-selection">
-                                <span class="slider"></span>
-                            </label>
-                        </div>
-                        <div class="toggle-group">
-                            <span class="toggle-label">Allow "Pause" (Save & Resume)</span>
-                            <label class="switch">
-                                <input type="checkbox" id="allow-pause" checked>
-                                <span class="slider"></span>
-                            </label>
+                                placeholder="Describe the problem context and guidelines..."></textarea>
                         </div>
                     </div>
 
