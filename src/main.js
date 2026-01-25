@@ -18,9 +18,6 @@ function createWindow() {
 
   // Load auth portal
   mainWindow.loadFile(path.join(__dirname, 'renderer', 'auth', 'login.html'));
-
-  // Open DevTools in development
-  mainWindow.webContents.openDevTools();
 }
 
 app.whenReady().then(() => {
