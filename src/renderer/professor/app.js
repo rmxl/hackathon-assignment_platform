@@ -1579,7 +1579,21 @@ document.addEventListener('DOMContentLoaded', () => {
                             name: sub.name,
                             type: sub.type,
                             value: sub.value,
-                            marks: sub.marks
+                            marks: sub.marks,
+                            // Persist advanced fields
+                            codeTemplate: sub.codeTemplate || '',
+                            language: sub.language || 'python',
+                            validation: sub.validation || null,
+                            hints: sub.hints || [],
+                            testCases: sub.testCases || [],
+                            solutionCode: sub.solutionCode || '',
+                            // Persist advanced fields
+                            codeTemplate: sub.codeTemplate || '',
+                            language: sub.language || 'python',
+                            validation: sub.validation || null,
+                            hints: sub.hints || [],
+                            testCases: sub.testCases || [],
+                            solutionCode: sub.solutionCode || ''
                         });
                     });
                 }
