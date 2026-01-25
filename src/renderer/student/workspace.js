@@ -64,11 +64,15 @@ function getStudentId() {
 function loadAssignmentData() {
     const storedAssignment = localStorage.getItem('currentAssignment');
     console.log('Loading assignment from localStorage');
+    console.log('Raw stored assignment:', storedAssignment);
 
     if (storedAssignment) {
         try {
             const assignment = JSON.parse(storedAssignment);
-            return transformAssignmentData(assignment);
+            console.log('Parsed assignment:', assignment);
+            const transformed = transformAssignmentData(assignment);
+            console.log('Transformed assignment:', transformed);
+            return transformed;
         } catch (e) {
             console.error('Error parsing assignment data:', e);
         }
@@ -500,8 +504,14 @@ function addCompleteStageButton(container) {
 
 function toggleSidebar() {
     const sidebar = document.querySelector('.stages-sidebar');
+    const terminalPanel = document.getElementById('terminal-panel');
+
     if (sidebar) {
         sidebar.classList.toggle('collapsed');
+        if (terminalPanel) {
+            terminalPanel.classList.toggle('full-width');
+        }
+
         // Force layout update for CodeMirror editors if they exist
         setTimeout(() => {
             if (editorManager && editorManager.activeEditor) {
@@ -681,7 +691,8 @@ function runTaskCode(stageId, taskId) {
 function clearTaskConsole(stageId, taskId) {
     const consoleEl = document.getElementById(`console-content-${taskId}`);
     if (consoleEl) {
-        consoleEl.innerHTML = '<div class="console-message">Console cleared.</div>';
+        consoleEl.innerHTML = '';
+        addConsoleMessage('Console cleared.', 'info', taskId);
     }
 }
 

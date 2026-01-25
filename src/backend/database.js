@@ -39,10 +39,11 @@ function saveAssignment(assignmentData) {
         const data = fs.readFileSync(DB_PATH);
         const assignments = JSON.parse(data);
 
-        if (assignmentData.id) {
-            // Update existing
+        // Check if updating existing assignment (valid ID provided)
+        if (assignmentData.id && assignmentData.id !== null && assignmentData.id !== 'null') {
             const index = assignments.findIndex(a => a.id === assignmentData.id);
             if (index !== -1) {
+                // Update existing assignment
                 assignments[index] = {
                     ...assignments[index],
                     ...assignmentData,
@@ -53,11 +54,11 @@ function saveAssignment(assignmentData) {
             }
         }
 
-        // Create new
+        // Create new assignment with generated ID
         const newAssignment = {
+            ...assignmentData,
             id: 'assign_' + Date.now(),
-            created_at: new Date().toISOString(),
-            ...assignmentData
+            created_at: new Date().toISOString()
         };
 
         assignments.push(newAssignment);
@@ -149,11 +150,20 @@ function getSubmissions(assignmentId = null, studentId = null) {
  */
 function saveFinalSubmission(finalSubmission) {
     try {
+        console.log('=== SAVING FINAL SUBMISSION ===');
+        console.log('Submission data:', JSON.stringify(finalSubmission, null, 2));
+
         const { studentId, assignmentId, stages, submittedAt } = finalSubmission;
+
+        if (!studentId || !assignmentId) {
+            throw new Error('Missing studentId or assignmentId');
+        }
 
         // Create directory structure
         const studentDir = path.join(SUBMISSIONS_DIR, studentId);
         const assignmentDir = path.join(studentDir, assignmentId);
+
+        console.log('Submission directory:', assignmentDir);
 
         if (!fs.existsSync(assignmentDir)) {
             fs.mkdirSync(assignmentDir, { recursive: true });
@@ -205,23 +215,29 @@ function saveFinalSubmission(finalSubmission) {
         }, null, 2));
 
         // Also save to final submissions database for quick reference
+        console.log('Reading final submissions from:', FINAL_SUBMISSIONS_PATH);
         const data = fs.readFileSync(FINAL_SUBMISSIONS_PATH);
         const finalSubmissions = JSON.parse(data);
+        console.log('Current final submissions count:', finalSubmissions.length);
 
         // Remove old submission if exists
         const existingIdx = finalSubmissions.findIndex(
             s => s.assignmentId === assignmentId && s.studentId === studentId
         );
 
+        console.log('Existing submission index:', existingIdx);
+
         const submissionRecord = {
             assignmentId,
             studentId,
             submittedAt,
-            submissionPath: assignmentDir, // Stores path to storage/submissions/...
+            submissionPath: assignmentDir, // Keep path for file system reference
             stages: stages ? stages.map(s => ({
                 stageId: s.stageId,
                 stageTitle: s.stageTitle,
-                status: s.status
+                status: s.status,
+                vivaAnswers: s.vivaAnswers || [],
+                code: s.code || {} // Include all code files content
             })) : []
         };
 
@@ -231,7 +247,9 @@ function saveFinalSubmission(finalSubmission) {
             finalSubmissions.push(submissionRecord);
         }
 
+        console.log('Writing final submissions. Total count:', finalSubmissions.length);
         fs.writeFileSync(FINAL_SUBMISSIONS_PATH, JSON.stringify(finalSubmissions, null, 2));
+        console.log('Final submission saved successfully!');
 
         return {
             success: true,
@@ -240,6 +258,7 @@ function saveFinalSubmission(finalSubmission) {
         };
     } catch (e) {
         console.error('DB Save Final Submission Error:', e);
+        console.error('Error stack:', e.stack);
         return { success: false, error: e.message };
     }
 }

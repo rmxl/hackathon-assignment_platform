@@ -996,6 +996,10 @@ body {
     transform: translateY(0);
 }
 
+.terminal-panel.full-width {
+    left: 0;
+}
+
 .terminal-panel.maximized {
     height: calc(100vh - 70px);
 }

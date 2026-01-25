@@ -1420,13 +1420,17 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             const assignmentPayload = {
-                id: currentAssignmentId, // Include ID if editing
                 title,
                 description,
                 deadline,
                 constraints,
                 stages: questions
             };
+            
+            // Only include ID if it's a valid existing assignment
+            if (currentAssignmentId && currentAssignmentId !== null) {
+                assignmentPayload.id = currentAssignmentId;
+            }
 
             console.log("Publishing:", assignmentPayload);
             const result = await ipcRenderer.invoke('save-assignment', assignmentPayload);
