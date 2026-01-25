@@ -1392,4 +1392,194 @@ input:checked+.slider:before {
     color: var(--primary-color);
     margin-bottom: 20px;
     font-weight: 700;
+}/* FIX: Submission Card & Grading Layout Fixes */
+.submission-card {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--glass-border);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 15px;
+    cursor: pointer;
+    transition: all 0.3s;
+    /* Ensure stacking context */
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.submission-card:hover {
+    background: rgba(255, 255, 255, 0.08);
+    transform: translateY(-2px);
+    border-color: var(--primary-color);
+}
+
+.submission-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.sub-avatar {
+    width: 40px;
+    height: 40px;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: bold;
+    font-size: 16px;
+}
+
+.sub-info h3 {
+    margin: 0;
+    font-size: 1rem;
+    color: var(--text-color);
+}
+
+.sub-info p {
+    margin: 4px 0 0 0;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.submission-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+    font-size: 0.9rem;
+}
+
+.submission-status {
+    background: rgba(78, 204, 196, 0.2);
+    color: #4ecdc4;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.8rem;
+}/* GRADING PORTAL SPECIFIC STYLES */
+
+/* Navigation Sidebar Styles */
+.grading-nav-item {
+    padding: 12px 16px;
+    margin-bottom: 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border-left: 3px solid transparent;
+    background: rgba(255, 255, 255, 0.02);
+}
+
+.grading-nav-item:hover {
+    background: rgba(255, 255, 255, 0.05);
+    transform: translateX(4px);
+}
+
+.grading-nav-item.active {
+    background: linear-gradient(90deg, rgba(233, 69, 96, 0.1), transparent);
+    border-left-color: var(--primary-color);
+}
+
+.grading-nav-title {
+    font-weight: 600;
+    color: var(--text-color);
+    font-size: 0.95rem;
+    margin-bottom: 4px;
+}
+
+.grading-nav-item.active .grading-nav-title {
+    color: var(--primary-color);
+}
+
+.grading-nav-type {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    background: rgba(0, 0, 0, 0.2);
+    display: inline-block;
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+
+/* Task Viewer & Code Block */
+.task-viewer {
+    animation: fadeIn 0.3s ease;
+}
+
+.answer-section {
+    margin-bottom: 25px;
+}
+
+.code-block {
+    background: #1e1e1e;
+    border: 1px solid #333;
+    border-radius: 6px;
+    padding: 15px;
+    font-family: 'Fira Code', Consolas, monospace;
+    overflow-x: auto;
+    color: #d4d4d4;
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+.code-block pre {
+    margin: 0;
+}
+
+/* Terminal Styles */
+#terminal-wrapper {
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+}
+
+.terminal-header {
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 1px solid #333;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+    font-size: 0.8rem;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+#grading-terminal {
+    font-family: 'Fira Code', monospace;
+    font-size: 0.9rem;
+    line-height: 1.4;
+}
+
+#grading-terminal div {
+    margin-bottom: 4px;
+}
+
+.term-line.system {
+    color: #888;
+    font-style: italic;
+}
+
+.term-line.error {
+    color: #ff6b6b;
+}
+
+.term-line.success {
+    color: #6fcf97;
+}
+
+/* Grade Input Section */
+.grade-input-section {
+    background: rgba(255, 255, 255, 0.03);
+    padding: 20px;
+    border-radius: 12px;
+    border: 1px solid var(--glass-border);
+}
+
+.grade-input-section input:focus,
+.grade-input-section textarea:focus {
+    border-color: var(--primary-color) !important;
+    background: rgba(0, 0, 0, 0.4) !important;
+    outline: none;
 }

@@ -150,40 +150,40 @@ function getSubmissions(assignmentId = null, studentId = null) {
 function saveFinalSubmission(finalSubmission) {
     try {
         const { studentId, assignmentId, stages, submittedAt } = finalSubmission;
-        
+
         // Create directory structure
         const studentDir = path.join(SUBMISSIONS_DIR, studentId);
         const assignmentDir = path.join(studentDir, assignmentId);
-        
+
         if (!fs.existsSync(assignmentDir)) {
             fs.mkdirSync(assignmentDir, { recursive: true });
         }
-        
+
         // Save files for each stage and task
         if (stages && Array.isArray(stages)) {
             stages.forEach(stage => {
                 const stageDir = path.join(assignmentDir, 'stages', String(stage.stageId));
-                
+
                 if (!fs.existsSync(stageDir)) {
                     fs.mkdirSync(stageDir, { recursive: true });
                 }
-                
+
                 // Save viva answers if present
                 if (stage.vivaAnswers && stage.vivaAnswers.length > 0) {
                     const vivaPath = path.join(stageDir, 'viva_answers.json');
                     fs.writeFileSync(vivaPath, JSON.stringify(stage.vivaAnswers, null, 2));
                 }
-                
+
                 // Save code files for each task
                 if (stage.code && typeof stage.code === 'object') {
                     Object.entries(stage.code).forEach(([taskId, taskFiles]) => {
                         if (typeof taskFiles === 'object' && taskFiles !== null) {
                             const taskDir = path.join(stageDir, 'tasks', String(taskId));
-                            
+
                             if (!fs.existsSync(taskDir)) {
                                 fs.mkdirSync(taskDir, { recursive: true });
                             }
-                            
+
                             // Save each file
                             Object.entries(taskFiles).forEach(([fileName, content]) => {
                                 const filePath = path.join(taskDir, fileName);
@@ -194,7 +194,7 @@ function saveFinalSubmission(finalSubmission) {
                 }
             });
         }
-        
+
         // Save metadata
         const metadataPath = path.join(assignmentDir, 'submission_metadata.json');
         fs.writeFileSync(metadataPath, JSON.stringify({
@@ -203,16 +203,16 @@ function saveFinalSubmission(finalSubmission) {
             submittedAt,
             stageCount: stages ? stages.length : 0
         }, null, 2));
-        
+
         // Also save to final submissions database for quick reference
         const data = fs.readFileSync(FINAL_SUBMISSIONS_PATH);
         const finalSubmissions = JSON.parse(data);
-        
+
         // Remove old submission if exists
         const existingIdx = finalSubmissions.findIndex(
             s => s.assignmentId === assignmentId && s.studentId === studentId
         );
-        
+
         const submissionRecord = {
             assignmentId,
             studentId,
@@ -224,17 +224,17 @@ function saveFinalSubmission(finalSubmission) {
                 status: s.status
             })) : []
         };
-        
+
         if (existingIdx >= 0) {
             finalSubmissions[existingIdx] = submissionRecord;
         } else {
             finalSubmissions.push(submissionRecord);
         }
-        
+
         fs.writeFileSync(FINAL_SUBMISSIONS_PATH, JSON.stringify(finalSubmissions, null, 2));
-        
-        return { 
-            success: true, 
+
+        return {
+            success: true,
             submissionPath: assignmentDir,
             message: 'Submission saved successfully with file structure'
         };
@@ -252,15 +252,15 @@ function getFinalSubmissions(assignmentId = null, studentId = null) {
         if (!fs.existsSync(FINAL_SUBMISSIONS_PATH)) return [];
         const data = fs.readFileSync(FINAL_SUBMISSIONS_PATH);
         let submissions = JSON.parse(data);
-        
+
         if (assignmentId) {
             submissions = submissions.filter(s => s.assignmentId === assignmentId);
         }
-        
+
         if (studentId) {
             submissions = submissions.filter(s => s.studentId === studentId);
         }
-        
+
         return submissions;
     } catch (e) {
         console.error('DB Read Final Submissions Error:', e);
@@ -275,7 +275,7 @@ function getFinalSubmissions(assignmentId = null, studentId = null) {
 function saveStudentFile(fileData) {
     try {
         const { studentId, assignmentId, stageId, taskId, fileName, content } = fileData;
-        
+
         if (!studentId || !assignmentId || !stageId || !taskId) {
             throw new Error('Missing required file path parameters');
         }
@@ -283,22 +283,22 @@ function saveStudentFile(fileData) {
         // Create directory structure
         // storage/submissions/{studentId}/{assignmentId}/stages/{stageId}/tasks/{taskId}/
         const taskDir = path.join(
-            SUBMISSIONS_DIR, 
-            studentId, 
-            assignmentId, 
-            'stages', 
-            String(stageId), 
-            'tasks', 
+            SUBMISSIONS_DIR,
+            studentId,
+            assignmentId,
+            'stages',
+            String(stageId),
+            'tasks',
             String(taskId)
         );
-        
+
         if (!fs.existsSync(taskDir)) {
             fs.mkdirSync(taskDir, { recursive: true });
         }
-        
+
         const filePath = path.join(taskDir, fileName);
         fs.writeFileSync(filePath, content);
-        
+
         return { success: true, filePath };
     } catch (e) {
         console.error('Save File Error:', e);
@@ -306,12 +306,53 @@ function saveStudentFile(fileData) {
     }
 }
 
-module.exports = { 
-    saveAssignment, 
-    getAssignments, 
-    saveSubmission, 
+
+/**
+ * Save grading feedback and score for a submission
+ */
+function saveGrade(gradingData) {
+    try {
+        const { assignmentId, studentId, grade, feedback, gradedAt } = gradingData;
+
+        if (!fs.existsSync(FINAL_SUBMISSIONS_PATH)) {
+            return { success: false, error: "No submissions found DB" };
+        }
+
+        const data = fs.readFileSync(FINAL_SUBMISSIONS_PATH);
+        const submissions = JSON.parse(data);
+
+        const index = submissions.findIndex(
+            s => s.assignmentId === assignmentId && s.studentId === studentId
+        );
+
+        if (index === -1) {
+            return { success: false, error: "Submission not found" };
+        }
+
+        // Update submission with grading info
+        submissions[index] = {
+            ...submissions[index],
+            status: 'graded',
+            grade: grade,
+            feedback: feedback,
+            gradedAt: gradedAt || new Date().toISOString()
+        };
+
+        fs.writeFileSync(FINAL_SUBMISSIONS_PATH, JSON.stringify(submissions, null, 2));
+        return { success: true };
+    } catch (e) {
+        console.error("Save Grade Error:", e);
+        return { success: false, error: e.message };
+    }
+}
+
+module.exports = {
+    saveAssignment,
+    getAssignments,
+    saveSubmission,
     getSubmissions,
     saveFinalSubmission,
     getFinalSubmissions,
-    saveStudentFile
+    saveStudentFile,
+    saveGrade
 };

@@ -45,22 +45,47 @@ function loadUserInfo() {
 async function fetchAssignmentsFromDatabase() {
     try {
         const assignments = await ipcRenderer.invoke('get-assignments');
+        // Fetch submissions to see which are completed/graded
+        const studentId = 'student-1'; // Mock ID for now
+        const submissions = await ipcRenderer.invoke('get-final-submissions', { studentId });
+
         console.log('Fetched assignments:', assignments);
+        console.log('Fetched submissions:', submissions);
 
-        // Transform and categorize assignments
-        assignmentsData.current = assignments.map(assignment => ({
-            id: assignment.id,
-            course: assignment.course || 'General',
-            title: assignment.title,
-            description: assignment.description,
-            deadline: assignment.deadline || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-            stages: assignment.stages ? assignment.stages.length : 1,
-            completedStages: 0,
-            assignmentData: assignment // Store full data for workspace
-        }));
-
-        assignmentsData.upcoming = [];
+        assignmentsData.current = [];
         assignmentsData.past = [];
+        assignmentsData.upcoming = [];
+
+        assignments.forEach(assignment => {
+            const submission = submissions.find(s => s.assignmentId === assignment.id);
+            const isCompleted = !!submission;
+            const isGraded = submission && submission.status === 'graded';
+
+            const commonData = {
+                id: assignment.id,
+                course: assignment.course || 'General',
+                title: assignment.title,
+                description: assignment.description,
+                deadline: assignment.deadline || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+                stages: assignment.stages ? assignment.stages.length : 1,
+                assignmentData: assignment
+            };
+
+            if (isCompleted) {
+                assignmentsData.past.push({
+                    ...commonData,
+                    grade: isGraded ? submission.grade : 'Pending',
+                    feedback: isGraded ? submission.feedback : null,
+                    status: submission.status
+                });
+            } else {
+                assignmentsData.current.push({
+                    ...commonData,
+                    completedStages: 0 // Could check partial progress if we had that API
+                });
+            }
+        });
+
     } catch (error) {
         console.error('Error fetching assignments:', error);
     }
@@ -220,10 +245,9 @@ function renderPastAssignments() {
             <div class="assignment-header">
                 <div class="assignment-course">${assignment.course}</div>
                 <h3 class="assignment-title">${assignment.title}</h3>
-
             </div>
             
-            <div class="assignment-meta">
+            <div class="assignment-meta" style="flex-direction: column; align-items: flex-start; gap: 10px;">
                 <div class="meta-item">
                     <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
@@ -231,7 +255,7 @@ function renderPastAssignments() {
                         <line x1="8" y1="2" x2="8" y2="6"></line>
                         <line x1="3" y1="10" x2="21" y2="10"></line>
                     </svg>
-                    <span class="meta-label">Deadline:</span>
+                    <span class="meta-label">Submitted:</span>
                     <span class="meta-value">${formatDate(assignment.deadline)}</span>
                 </div>
                 <div class="meta-item">
@@ -243,14 +267,21 @@ function renderPastAssignments() {
                     </svg>
                     <span class="meta-label">Grade:</span>
                     <span class="meta-value">
-                        <span class="${getGradeClass(assignment.grade)}">${assignment.grade}%</span>
+                        <span class="${typeof assignment.grade === 'number' ? getGradeClass(assignment.grade) : 'grade-badge'}" 
+                              style="${typeof assignment.grade !== 'number' ? 'background: #555; color: #ccc;' : ''}">
+                            ${typeof assignment.grade === 'number' ? assignment.grade + '/100' : assignment.grade}
+                        </span>
                     </span>
                 </div>
+                ${assignment.feedback ? `
+                <div style="margin-top: 8px; font-size: 0.85rem; color: #aaa; background: rgba(0,0,0,0.2); pading: 8px; border-radius: 4px; width: 100%;">
+                    <strong>Feedback:</strong> ${assignment.feedback}
+                </div>` : ''}
             </div>
             
             <div class="assignment-actions">
-                <button class="btn btn-secondary" onclick="viewAssignment(${assignment.id})">
-                    View Assignment
+                <button class="btn btn-secondary" onclick="viewAssignment('${assignment.id}')">
+                    View Submission
                 </button>
             </div>
         </div>
@@ -311,10 +342,135 @@ window.attemptAssignment = function (id) {
 
 window.viewAssignment = function (id) {
     console.log(`Viewing assignment ${id}`);
-    // Save assignment ID to localStorage
-    localStorage.setItem('viewAssignmentId', id);
-    // Navigate to assignment workspace in view-only mode
-    window.location.href = 'assignment-workspace.html?mode=view';
+
+    // Check if it's a graded assignment
+    // Check if it's a graded assignment (or any past assignment)
+    const pastAssignment = assignmentsData.past.find(a => a.id == id);
+
+    if (pastAssignment) {
+        let title, contentHtml;
+
+        if (pastAssignment.status === 'graded') {
+            title = "Assignment Results";
+            contentHtml = `
+                <div style="font-size: 3rem; font-weight: bold; color: #4ecdc4; margin-bottom: 5px;">
+                    ${pastAssignment.grade}<span style="font-size: 1.5rem; color: #888;">/100</span>
+                </div>
+                <p style="color: #aaa; margin-bottom: 20px;">Total Score</p>
+                <div style="text-align: left; background: rgba(255,255,255,0.05); padding: 15px; border-radius: 8px;">
+                    <strong style="display:block; margin-bottom: 5px; color: white;">Feedback:</strong>
+                    <p style="color: #ddd; line-height: 1.5;">${pastAssignment.feedback || "Good job!"}</p>
+                </div>`;
+        } else {
+            title = "Submission Status";
+            contentHtml = `
+                <div style="font-size: 3rem; margin-bottom: 10px;">⏳</div>
+                <h3 style="color: #fca311; margin-bottom: 15px;">Pending Evaluation</h3>
+                <p style="color: #ddd; line-height: 1.5;">
+                    Your assignment has been submitted effectively.<br>
+                    It is currently waiting for review by the professor.
+                </p>
+                <div style="margin-top: 20px; font-size: 0.9rem; color: #888;">
+                    Submitted on: ${new Date(pastAssignment.assignmentData.submittedAt || Date.now()).toLocaleDateString()}
+                </div>`;
+        }
+
+        const modalHtml = `
+            <div id="grade-modal" class="modal" style="
+                display: flex; 
+                visibility: visible; 
+                opacity: 1; 
+                position: fixed;
+                top: 0; left: 0; width: 100%; height: 100%;
+                background: rgba(0, 0, 0, 0.85);
+                backdrop-filter: blur(5px);
+                justify-content: center;
+                align-items: center;
+                z-index: 1000;
+            ">
+                <div class="modal-content" style="
+                    background: #1e1e2e;
+                    border: 1px solid #444;
+                    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+                    border-radius: 12px;
+                    width: 90%;
+                    max-width: 450px;
+                    overflow: hidden;
+                    animation: slideUp 0.3s ease-out;
+                ">
+                    <div class="modal-header" style="
+                        background: #252538;
+                        padding: 15px 20px;
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        border-bottom: 1px solid #333;
+                    ">
+                        <h3 style="margin: 0; font-size: 1.2rem; color: #fff;">${title}</h3>
+                        <button onclick="document.getElementById('grade-modal').remove()" style="
+                            background: none;
+                            border: none;
+                            color: #aaa;
+                            font-size: 1.5rem;
+                            cursor: pointer;
+                            line-height: 1;
+                            padding: 0 5px;
+                        ">&times;</button>
+                    </div>
+                    <div class="modal-body" style="text-align: center; padding: 30px 20px;">
+                        ${contentHtml}
+                    </div>
+                    <div class="modal-footer" style="
+                        padding: 15px 20px;
+                        background: #252538;
+                        border-top: 1px solid #333;
+                        display: flex;
+                        justify-content: flex-end;
+                        gap: 10px;
+                    ">
+                        <button class="btn btn-secondary" onclick="document.getElementById('grade-modal').remove()">Close</button>
+                    </div>
+                </div>
+            </div>
+            <style>
+                @keyframes slideUp {
+                    from { transform: translateY(20px); opacity: 0; }
+                    to { transform: translateY(0); opacity: 1; }
+                }
+            </style>
+        `;
+        const div = document.createElement('div');
+        div.innerHTML = modalHtml;
+        document.body.appendChild(div.firstElementChild);
+    } else {
+        openWorkspace(id);
+    }
+}
+
+// Helper to open workspace with correct data
+window.openWorkspace = function (id) {
+    console.log(`Opening workspace for assignment ${id}`);
+
+    // Find assignment data from either Current or Past lists
+    // Note: ID mismatch check (loose equality) handles string vs number
+    let assignment = assignmentsData.current.find(a => a.id == id);
+    if (!assignment) {
+        assignment = assignmentsData.past.find(a => a.id == id);
+    }
+
+    if (assignment) {
+        // Save the correct assignment data so workspace.js loads THIS one
+        // We use 'assignmentData' property if it exists (wrapper), otherwise the object itself
+        const dataToSave = assignment.assignmentData || assignment;
+        localStorage.setItem('currentAssignment', JSON.stringify(dataToSave));
+        localStorage.setItem('viewAssignmentId', id);
+
+        // Navigate
+        window.location.href = 'assignment-workspace.html?mode=view';
+    } else {
+        console.error("Assignment data not found for ID:", id);
+        alert("Error loading assignment data.");
+    }
 }
 
 window.logout = function () {

@@ -631,7 +631,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const views = {
         'dashboard': document.getElementById('view-create'),
         'my-assignments': document.getElementById('view-my-assignments'),
-        'analytics': document.getElementById('view-analytics')
+        'analytics': document.getElementById('view-analytics'),
+        'submissions': document.getElementById('view-submissions-list'),
+        'grading': document.getElementById('view-grading')
+    };
+
+    window.showSection = (sectionId) => {
+        Object.values(views).forEach(view => {
+            if (view) view.style.display = 'none';
+        });
+        if (views[sectionId]) views[sectionId].style.display = 'block';
     };
 
     document.querySelectorAll('.nav-item').forEach(item => {
@@ -758,9 +767,15 @@ document.addEventListener('DOMContentLoaded', () => {
                     <button class="prof-btn prof-btn-primary" onclick="viewAssignmentDetails('${a.id}')">
                         <span>📊</span> View Details
                     </button>
-                    <button class="prof-btn prof-btn-secondary" onclick="editAssignment('${a.id}')">
-                        <span>✏️</span> Edit
-                    </button>
+                    ${filter === 'active' ? `
+                        <button class="prof-btn prof-btn-secondary" onclick="editAssignment('${a.id}')">
+                            <span>✏️</span> Edit
+                        </button>
+                    ` : `
+                        <button class="prof-btn prof-btn-primary" style="background: var(--gradient-purple);" onclick="viewSubmissions('${a.id}')">
+                            <span>🎓</span> Grade
+                        </button>
+                    `}
                     <button class="prof-btn prof-btn-secondary" onclick="exportAssignment('${a.id}')">
                         <span>💾</span> Export
                     </button>
@@ -770,7 +785,410 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Assignment action functions
+    // --- GRADING & SUBMISSIONS LOGIC ---
+
+    // View Submissions List for an Assignment
+    window.viewSubmissions = async function (assignmentId) {
+        showSection('submissions');
+
+        const container = document.getElementById('submissions-container');
+        const titleEl = document.getElementById('submissions-title');
+
+        container.innerHTML = '<div class="loading-placeholder"><div class="loading-spinner"></div><p>Loading submissions...</p></div>';
+
+        try {
+            // Get Assignment Details
+            const assignments = await ipcRenderer.invoke('get-assignments');
+            const assignment = assignments.find(a => a.id === assignmentId);
+
+            if (assignment) {
+                titleEl.textContent = `Submissions: ${assignment.title}`;
+            }
+
+            // Get Final Submissions
+            let submissions = await ipcRenderer.invoke('get-final-submissions', { assignmentId });
+
+            // --- DUMMY DATA GENERATION IF EMPTY ---
+            if (!submissions || submissions.length === 0) {
+                console.log("No submissions found, generating dummy data for demo...");
+
+                // Create a dummy completed assignment if needed
+                const dummyStudentId = 'student_dummy_' + Date.now();
+                const dummySubmission = {
+                    studentId: '2023001',
+                    assignmentId: assignmentId,
+                    submittedAt: new Date(Date.now() - 86400000).toISOString(), // 1 day ago
+                    stages: assignment.stages ? assignment.stages.map(stage => ({
+                        stageId: stage.id || 1,
+                        stageTitle: stage.name,
+                        status: 'completed',
+                        tasks: stage.substages ? stage.substages.map(sub => ({
+                            taskId: sub.id,
+                            name: sub.name,
+                            type: sub.type,
+                            value: sub.type === 'code' ?
+                                '// Student solution\nfunction solve() {\n  return "Perfect solution";\n}' :
+                                'This is my answer to the question.',
+                            marks: sub.marks
+                        })) : []
+                    })) : []
+                };
+
+                // Add to list strictly for display (or save it if preferred)
+                submissions = [dummySubmission];
+
+                // Save it for persistence during this demo session
+                // await ipcRenderer.invoke('save-final-submission', dummySubmission);
+            }
+            // --------------------------------------
+
+            container.innerHTML = '';
+
+            if (submissions.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <p>No submissions yet for this assignment.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            submissions.forEach(sub => {
+                const card = document.createElement('div');
+                card.className = 'submission-card';
+                const date = new Date(sub.submittedAt).toLocaleDateString();
+                const time = new Date(sub.submittedAt).toLocaleTimeString();
+
+                card.innerHTML = `
+                    <div class="submission-header">
+                        <div class="sub-avatar">S</div>
+                        <div class="sub-info">
+                            <h3>Student ID: ${sub.studentId}</h3>
+                            <p>Submitted: ${date} at ${time}</p>
+                        </div>
+                    </div>
+                    <div class="submission-meta">
+                        <span class="submission-status">Completed</span>
+                        <span>View Details →</span>
+                    </div>
+                `;
+
+                card.onclick = () => openGradingView(sub, assignment);
+                container.appendChild(card);
+            });
+
+        } catch (e) {
+            console.error("Error loading submissions:", e);
+            container.innerHTML = `<p class="error-msg">Error loading submissions: ${e.message}</p>`;
+        }
+    };
+
+
+
+    // Open Grading Interface
+    window.openGradingView = function (submission, assignment) {
+        showSection('grading');
+        window.currentSubmission = submission;
+        window.gradingDraft = {}; // Reset drafts
+        document.getElementById('total-grade-display').textContent = "0";
+
+        // Update Header
+        const infoEl = document.getElementById('grading-student-info');
+        infoEl.style.display = 'flex';
+        infoEl.style.alignItems = 'center';
+        infoEl.style.gap = '12px';
+        infoEl.innerHTML = `
+            <div class="sub-avatar" style="width: 40px; height: 40px; font-size: 16px; background: linear-gradient(135deg, #FF6B6B, #FF8E53);">S</div>
+            <div>
+                <h3 style="font-size: 16px; margin:0; color: white;">${submission.studentId}</h3>
+                <p style="font-size: 12px; color: var(--text-muted); margin: 2px 0 0 0;">${assignment.title}</p>
+            </div>
+        `;
+
+        // Render Navigation (Stages)
+        const navContainer = document.getElementById('grading-nav');
+        navContainer.innerHTML = '';
+
+        const assignmentStages = assignment.stages || [];
+        const submissionStages = submission.stages || [];
+
+        assignmentStages.forEach((stage, sIdx) => {
+            // Find corresponding stage in submission
+            const subStage = submissionStages.find(s => s.stageId === stage.id) || submissionStages[sIdx];
+
+            // Calculate max marks for stage
+            const maxMarks = (stage.substages || []).reduce((acc, t) => acc + (t.marks || 0), 0);
+
+            const navItem = document.createElement('div');
+            navItem.className = 'grading-nav-item'; // Re-using styles
+            navItem.innerHTML = `
+                <div class="grading-nav-title">${stage.name || `Stage ${sIdx + 1}`}</div>
+                <div class="grading-nav-type">Max: ${maxMarks} pts</div>
+            `;
+
+            navItem.onclick = () => loadGradingStage(stage, subStage, navItem);
+            navContainer.appendChild(navItem);
+
+            // Load first stage by default
+            if (sIdx === 0) {
+                loadGradingStage(stage, subStage, navItem);
+            }
+        });
+    };
+
+    function loadGradingStage(stage, subStage, navItem) {
+        // Highlight active
+        document.querySelectorAll('.grading-nav-item').forEach(el => el.classList.remove('active'));
+        if (navItem) navItem.classList.add('active');
+
+        const contentArea = document.getElementById('grading-content');
+        contentArea.innerHTML = ''; // Clear previous
+
+        // Render Stage Header
+        const header = document.createElement('div');
+        header.innerHTML = `<h2 style="color:white; border-bottom:1px solid #444; padding-bottom:10px; margin-bottom:20px;">${stage.name}</h2>`;
+        contentArea.appendChild(header);
+
+        // Render Tasks
+        const tasks = stage.substages || [];
+        tasks.forEach((task, tIdx) => {
+            // Find student answer
+            let studentAnswer = 'No answer provided.';
+            if (subStage && subStage.tasks) {
+                const tAns = subStage.tasks.find(t => t.taskId === task.id) || subStage.tasks[tIdx];
+                if (tAns) studentAnswer = tAns.value || tAns.code || studentAnswer;
+            }
+
+            // Render Task View (Read Only)
+            const taskDiv = document.createElement('div');
+            taskDiv.className = 'task-viewer';
+            taskDiv.style.marginBottom = "30px";
+
+            let answerHtml = '';
+            if (task.type === 'code') {
+                // Generate unique IDs for this task's terminal
+                const terminalId = `term-${stage.id || tIdx}-${task.id || tIdx}`;
+                const statusId = `status-${stage.id || tIdx}-${task.id || tIdx}`;
+
+                // Escape code for passing to function using a safer approach
+                // We'll leave the code as is for display but use a pointer for execution
+                window[`code_${terminalId}`] = studentAnswer;
+
+                answerHtml = `
+                    <div class="answer-section">
+                        <div style="display:flex; justify-content:space-between; margin-bottom:10px; align-items:center;">
+                            <span style="color:#aaa;">Student Code:</span>
+                            <button class="btn btn-sm btn-primary" style="padding: 4px 12px; font-size: 0.8rem;" 
+                                onclick="runStudentCode(window['code_${terminalId}'], '${terminalId}', '${statusId}')">
+                                 ▶️ Run Code
+                            </button>
+                        </div>
+                        <div class="code-block" style="background:#111; padding:15px; border-radius:6px; overflow:auto; margin-bottom:0; border-bottom-left-radius: 0; border-bottom-right-radius: 0;">
+                            <pre><code>${studentAnswer.replace(/</g, '&lt;')}</code></pre>
+                        </div>
+                        
+                        <!-- Terminal Area -->
+                        <div style="background: #1e1e1e; border: 1px solid #333; border-top: none; border-radius: 0 0 6px 6px; padding: 10px; font-family: 'Fira Code', monospace; font-size: 0.9rem;">
+                            <div style="display: flex; justify-content: space-between; border-bottom: 1px solid #333; padding-bottom: 5px; margin-bottom: 5px;">
+                                <span style="color: #888; font-size: 0.8rem;">TERMINAL OUTPUT</span>
+                                <span id="${statusId}" style="color: #666; font-size: 0.8rem;">Ready</span>
+                            </div>
+                            <div id="${terminalId}" style="min-height: 100px; max-height: 200px; overflow-y: auto; color: #ccc;">
+                                <div style="color: #555;">> Click "Run Code" to execute...</div>
+                            </div>
+                        </div>
+                    </div>`;
+            } else {
+                answerHtml = `
+                    <div style="background:rgba(255,255,255,0.05); padding:15px; border-radius:6px;">
+                        ${studentAnswer}
+                    </div>`;
+            }
+
+            taskDiv.innerHTML = `
+                <h4 style="color:var(--primary-color); margin-bottom:5px;">${task.name} <span style="font-size:0.8em; color:#888;">(${task.marks} pts)</span></h4>
+                <div style="margin-bottom:10px; font-size:0.9em; color:#bbb;">${task.value || task.description}</div>
+                ${answerHtml}
+             `;
+            contentArea.appendChild(taskDiv);
+        });
+
+        // Render Stage Grading Box
+        const maxMarks = tasks.reduce((acc, t) => acc + (t.marks || 0), 0);
+        const stageId = stage.id || ('stage_' + stage.name); // fallback ID
+
+        const gradingBox = document.createElement('div');
+        gradingBox.className = 'grade-input-section';
+        gradingBox.style.marginTop = "40px";
+        gradingBox.style.borderTop = "2px solid #444";
+        gradingBox.style.paddingTop = "20px";
+
+        gradingBox.innerHTML = `
+            <h3 style="color:#fca311; margin-bottom:15px;">Grade for ${stage.name}</h3>
+            
+            <label style="display:block; margin-bottom:5px;">Score (Max: ${maxMarks})</label>
+            <input type="number" max="${maxMarks}" min="0" placeholder="0" 
+                   id="grade-stage-${stageId}"
+                   value="${(window.gradingDraft && window.gradingDraft[stageId] && window.gradingDraft[stageId].score) || ''}"
+                   oninput="updateDraftGrade('${stageId}', 'score', this.value)"
+                   style="background:rgba(0,0,0,0.3); border:1px solid #444; color:white; padding:12px; border-radius:4px; width:150px; font-size:1.2rem;">
+            
+            <br><br>
+            
+            <label style="display:block; margin-bottom:5px;">Feedback</label>
+            <textarea rows="4" placeholder="Feedback for this stage..." 
+                      id="feedback-stage-${stageId}"
+                      oninput="updateDraftGrade('${stageId}', 'feedback', this.value)"
+                      style="width:100%; background:rgba(0,0,0,0.3); border:1px solid #444; color:white; padding:12px; border-radius:4px;">${(window.gradingDraft && window.gradingDraft[stageId] && window.gradingDraft[stageId].feedback) || ''}</textarea>
+        `;
+        contentArea.appendChild(gradingBox);
+    }
+
+    // Helper to store draft grades in memory while navigating tasks
+    window.updateDraftGrade = function (taskId, field, value) {
+        if (!window.gradingDraft) window.gradingDraft = {};
+        if (!window.gradingDraft[taskId]) window.gradingDraft[taskId] = {};
+
+        window.gradingDraft[taskId][field] = value;
+
+        // Calculate total
+        calculateTotalScore();
+    };
+
+    function calculateTotalScore() {
+        if (!window.gradingDraft) return;
+        let total = 0;
+        Object.values(window.gradingDraft).forEach(g => {
+            if (g.score) total += parseFloat(g.score);
+        });
+        document.getElementById('total-grade-display').textContent = total;
+    }
+
+    // Submit Grade Handler
+    const submitGradeBtn = document.getElementById('submit-grade-btn');
+    if (submitGradeBtn) {
+        console.log("Submit Grade Button Found, attaching listener.");
+
+        submitGradeBtn.onclick = async () => {
+            console.log("Submit Grade Clicked");
+
+            if (!window.currentSubmission) {
+                alert("Error: No submission loaded.");
+                return;
+            }
+
+            // Calculate total one last time
+            calculateTotalScore();
+
+            const totalScore = parseFloat(document.getElementById('total-grade-display').textContent) || 0;
+            const overallFeedback = prompt("Enter overall feedback for the student:", "Well done");
+
+            if (overallFeedback === null) return; // User cancelled prompt
+
+            const payload = {
+                assignmentId: window.currentSubmission.assignmentId,
+                studentId: window.currentSubmission.studentId,
+                grade: totalScore,
+                feedback: overallFeedback || "Graded",
+                gradedAt: new Date().toISOString(),
+                details: window.gradingDraft || {}
+            };
+
+            try {
+                const result = await ipcRenderer.invoke('save-grade', payload);
+                if (result.success) {
+                    // Show Success Modal
+                    const successModal = document.createElement('div');
+                    successModal.style.cssText = `
+                        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+                        background: rgba(0,0,0,0.85); backdrop-filter: blur(5px);
+                        display: flex; justify-content: center; align-items: center; z-index: 10000;
+                    `;
+                    successModal.innerHTML = `
+                        <div style="background: #1e1e2e; padding: 40px; border-radius: 12px; border: 1px solid #4ecdc4; text-align: center; box-shadow: 0 0 50px rgba(78, 205, 196, 0.2); animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);">
+                            <div style="font-size: 4rem; margin-bottom: 20px;">🎉</div>
+                            <h2 style="color: #4ecdc4; margin-bottom: 10px;">Assignment Graded!</h2>
+                            <p style="color: #bbb; margin-bottom: 30px;">The grades and feedback have been sent to the student.</p>
+                            <button class="btn btn-primary" style="padding: 10px 30px; font-size: 1.1rem;" onclick="this.closest('div').parentElement.remove(); window.backToSubmissions();">
+                                Return to Dashboard
+                            </button>
+                        </div>
+                        <style>@keyframes popIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }</style>
+                    `;
+                    document.body.appendChild(successModal);
+
+                } else {
+                    alert("Error saving grades: " + result.error);
+                }
+            } catch (e) {
+                alert("System Error: " + e.message);
+            }
+        };
+    }
+
+    window.runStudentCode = function (code, terminalId, statusId) {
+        if (!code || code === 'No answer provided.') {
+            alert("No code to run!");
+            return;
+        }
+
+        const terminal = document.getElementById(terminalId);
+        const status = document.getElementById(statusId);
+
+        if (!terminal || !status) {
+            console.error("Terminal or status element not found", terminalId, statusId);
+            return;
+        }
+
+        status.innerText = "Running...";
+        status.style.color = "#fca311";
+        terminal.innerHTML += `<div style="color: #ccc;">> Execution started...</div>`;
+
+        try {
+            // Send to backend via IPC
+            ipcRenderer.send('run-code', { code, language: 'python' });
+
+            const handler = (event, response) => {
+                if (response.error) {
+                    status.innerText = "Error";
+                    status.style.color = "#ff6b6b";
+                    terminal.innerHTML += `<div style="color: #ff6b6b;">${response.error}</div>`;
+                } else {
+                    status.innerText = "Completed";
+                    status.style.color = "#6fcf97";
+                    const outputLines = (response.output || "").split('\n').map(line =>
+                        `<div>${line}</div>`
+                    ).join('');
+                    terminal.innerHTML += `<div style="color: #fff;">${outputLines}</div>`;
+                }
+                terminal.innerHTML += `<div style="color: #555;">=== Finished ===</div>`;
+                terminal.scrollTop = terminal.scrollHeight;
+
+                ipcRenderer.removeListener('code-output', handler);
+            };
+
+            ipcRenderer.on('code-output', handler);
+
+        } catch (e) {
+            status.innerText = "Failed";
+            status.style.color = "#ff6b6b";
+            terminal.innerHTML += `<div style="color: #ff6b6b;">System Error: ${e.message}</div>`;
+        }
+    };
+
+    window.backToSubmissions = function () {
+        // ID in index.html is 'view-submissions-list'
+        if (typeof showSection === 'function') {
+            showSection('view-submissions-list');
+        } else {
+            // Fallback if showSection logic is hidden/different
+            document.querySelectorAll('.view-section').forEach(el => el.style.display = 'none');
+            const target = document.getElementById('view-submissions-list');
+            if (target) target.style.display = 'block';
+        }
+    };
+
+    // View Assignment Details Modal
     window.viewAssignmentDetails = async function (id) {
         const assignments = await ipcRenderer.invoke('get-assignments');
         const assignment = assignments.find(a => a.id === id);

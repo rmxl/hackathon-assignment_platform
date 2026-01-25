@@ -45,7 +45,8 @@ const {
   getSubmissions,
   saveFinalSubmission,
   getFinalSubmissions,
-  saveStudentFile
+  saveStudentFile,
+  saveGrade
 } = require('./backend/database');
 const { suggestTask } = require('./backend/llmService');
 const aiAssistant = require('./backend/aiAssistantService');
@@ -109,6 +110,10 @@ ipcMain.handle('get-final-submissions', async (event, filters) => {
 
 ipcMain.handle('save-student-file', async (event, fileData) => {
   return saveStudentFile(fileData);
+});
+
+ipcMain.handle('save-grade', async (event, gradingData) => {
+  return saveGrade(gradingData);
 });
 
 ipcMain.handle('suggest-task', async (event, context, stageName, taskType, userInstructions) => {

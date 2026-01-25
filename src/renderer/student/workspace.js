@@ -64,7 +64,7 @@ function getStudentId() {
 function loadAssignmentData() {
     const storedAssignment = localStorage.getItem('currentAssignment');
     console.log('Loading assignment from localStorage');
-    
+
     if (storedAssignment) {
         try {
             const assignment = JSON.parse(storedAssignment);
@@ -88,8 +88,8 @@ function transformAssignmentData(assignment) {
         stages: []
     };
 
-    const stagesSource = (assignment.assignmentData && assignment.assignmentData.stages) 
-        ? assignment.assignmentData.stages 
+    const stagesSource = (assignment.assignmentData && assignment.assignmentData.stages)
+        ? assignment.assignmentData.stages
         : assignment.stages;
 
     if (stagesSource && stagesSource.length > 0) {
@@ -105,10 +105,10 @@ function transformAssignmentData(assignment) {
 
             if (stage.substages && stage.substages.length > 0) {
                 stageData.description = `This stage contains ${stage.substages.length} tasks.`;
-                
+
                 stage.substages.forEach((substage, subIndex) => {
                     const type = (substage.type || 'viva').toLowerCase();
-                    
+
                     if (type === 'hint') {
                         stageData.hints.push(substage.value);
                     } else {
@@ -190,35 +190,54 @@ function getDefaultAssignment() {
 
 function initWorkspace() {
     console.log('Initializing workspace...');
-    
+
+    // Check mode
+    const mode = getQueryParam('mode');
+    const isReadOnly = mode === 'view';
+    console.log(`Workspace Mode: ${mode}, ReadOnly: ${isReadOnly}`);
+
     // Load assignment data
     assignmentData = loadAssignmentData();
     console.log('Assignment loaded:', assignmentData);
-    
+
     // Initialize managers
     fileManager = new FileManager(assignmentData.id, getStudentId());
     editorManager = new EditorManager();
     if (typeof FileExplorer !== 'undefined') {
         fileExplorer = new FileExplorer(fileManager, editorManager);
-        window.fileExplorer = fileExplorer; // Make available globally
+        window.fileExplorer = fileExplorer;
     }
 
     // Restore saved progress BEFORE rendering
     loadSavedProgress();
-    
+
     // Setup UI
     updateAssignmentHeader();
-    loadStages();
+    loadStages(); // This renders tasks
     loadCurrentStage();
-    startTimer();
-    
-    // Auto-save every 30 seconds
-    setInterval(saveWork, 30000);
-    
+
+    if (isReadOnly) {
+        document.body.classList.add('read-only-mode');
+        // Hide global actions
+        const submitBtn = document.querySelector('.submit-btn');
+        if (submitBtn) submitBtn.style.display = 'none';
+
+        // Disable inputs
+        setTimeout(() => {
+            document.querySelectorAll('input, textarea, select').forEach(el => el.disabled = true);
+            document.querySelectorAll('.btn-run, .btn-secondary, .ai-assistant-trigger, .save-answer-btn').forEach(el => el.style.display = 'none');
+            // Editor read-only setup is handled in initializeTaskEditor ideally, but we can patch it
+        }, 500);
+    } else {
+        startTimer();
+        // Auto-save every 30 seconds only if NOT read-only
+        setInterval(saveWork, 30000);
+    }
+
     if (fileExplorer) {
         fileExplorer.refresh();
     }
-    
+
     console.log('Workspace initialized successfully');
 }
 
@@ -234,18 +253,18 @@ function updateAssignmentHeader() {
 function loadStages() {
     const stagesList = document.getElementById('stages-list');
     if (!stagesList) return;
-    
+
     stagesList.innerHTML = '';
-    
+
     assignmentData.stages.forEach((stage, index) => {
         const stageElement = document.createElement('div');
         stageElement.className = `stage-item ${stage.status} ${index === currentStageIndex ? 'current' : ''}`;
         stageElement.onclick = () => switchToStage(index);
-        
+
         let statusIcon = '🔒';
         if (stage.status === 'completed') statusIcon = '✅';
         else if (stage.status === 'active') statusIcon = '🔵';
-        
+
         stageElement.innerHTML = `
             <div class="stage-number">${statusIcon} ${index + 1}</div>
             <div class="stage-info">
@@ -253,10 +272,10 @@ function loadStages() {
                 <div class="stage-status">${stage.status}</div>
             </div>
         `;
-        
+
         stagesList.appendChild(stageElement);
     });
-    
+
     updateProgress();
 }
 
@@ -264,12 +283,12 @@ function updateProgress() {
     const completed = assignmentData.stages.filter(s => s.status === 'completed').length;
     const total = assignmentData.stages.length;
     const percentage = Math.round((completed / total) * 100);
-    
+
     const progressText = document.getElementById('progress-text');
     if (progressText) {
         progressText.textContent = `${percentage}%`;
     }
-    
+
     // Enable submit button if all completed
     const submitBtn = document.querySelector('.submit-btn');
     if (submitBtn) {
@@ -280,14 +299,14 @@ function updateProgress() {
 function loadCurrentStage() {
     const stage = assignmentData.stages[currentStageIndex];
     if (!stage) return;
-    
+
     console.log('Loading stage:', stage);
-    
+
     // Update header
     document.getElementById('current-stage-badge').textContent = `Stage ${stage.id}`;
     document.getElementById('current-stage-title').textContent = stage.title;
     document.getElementById('stage-description').innerHTML = `<p>${stage.description}</p>`;
-    
+
     // Load tasks
     loadStageTasks(stage);
 }
@@ -295,26 +314,26 @@ function loadCurrentStage() {
 function loadStageTasks(stage) {
     const stageContent = document.getElementById('stage-content');
     if (!stageContent) return;
-    
+
     // Clear existing task content (keep header)
     const existingTasks = stageContent.querySelector('.tasks-container');
     if (existingTasks) {
         existingTasks.remove();
     }
-    
+
     // Create tasks container
     const tasksContainer = document.createElement('div');
     tasksContainer.className = 'tasks-container';
-    
+
     stage.tasks.forEach((task, taskIndex) => {
         const taskElement = createTaskElement(task, stage.id, taskIndex);
         tasksContainer.appendChild(taskElement);
     });
-    
+
     // Insert after description
     const description = stageContent.querySelector('.stage-description');
     description.after(tasksContainer);
-    
+
     // Add complete stage button at the end
     addCompleteStageButton(tasksContainer);
 }
@@ -323,7 +342,7 @@ function createTaskElement(task, stageId, taskIndex) {
     const taskDiv = document.createElement('div');
     taskDiv.className = 'task-item';
     taskDiv.id = `task-${task.id}`;
-    
+
     let taskHTML = `
         <div class="task-header">
             <h4>${task.name}</h4>
@@ -333,27 +352,27 @@ function createTaskElement(task, stageId, taskIndex) {
             <p>${task.question}</p>
         </div>
     `;
-    
+
     // Add appropriate input based on type
     if (task.type === 'code' || task.type === 'coding') {
         taskHTML += createCodingSection(task, stageId);
     } else {
         taskHTML += createTextAnswerSection(task, stageId);
     }
-    
+
     taskDiv.innerHTML = taskHTML;
-    
+
     // Initialize editor if coding task
     if (task.type === 'code' || task.type === 'coding') {
         setTimeout(() => initializeTaskEditor(task, stageId), 100);
     }
-    
+
     return taskDiv;
 }
 
 function createTextAnswerSection(task, stageId) {
     const savedAnswer = getSavedAnswer(stageId, task.id);
-    
+
     return `
         <div class="answer-section">
             <textarea 
@@ -374,7 +393,7 @@ function createTextAnswerSection(task, stageId) {
 
 function createCodingSection(task, stageId) {
     const editorId = `editor-${stageId}-${task.id}`;
-    
+
     return `
         <div class="coding-task-section">
             <div class="coding-controls">
@@ -427,16 +446,16 @@ function createCodingSection(task, stageId) {
 function initializeTaskEditor(task, stageId) {
     const editorId = `editor-${stageId}-${task.id}`;
     const container = document.getElementById(editorId);
-    
+
     if (!container) {
         console.error(`Editor container ${editorId} not found`);
         return;
     }
-    
+
     // Get default language and filename
     const language = currentLanguage;
     const fileName = `main.${fileManager.getExtensionForLanguage(language)}`;
-    
+
     // Load saved code or use template
     let initialCode = '';
     const savedFile = fileManager.loadFile(stageId, task.id, fileName);
@@ -447,19 +466,19 @@ function initializeTaskEditor(task, stageId) {
         // Save initial template
         fileManager.saveFile(stageId, task.id, fileName, initialCode, language);
     }
-    
+
     // Create editor
     const editor = editorManager.createEditor(editorId, language, initialCode);
     if (editor) {
         editorManager.registerEditor(task.id, stageId, editor, language);
         editorManager.setActive(task.id, stageId);
-        
+
         // Set filename input
         const filenameInput = document.getElementById(`filename-${task.id}`);
         if (filenameInput) {
             filenameInput.value = fileName;
         }
-        
+
         console.log(`Editor initialized for task ${task.id}`);
     }
 }
@@ -494,7 +513,7 @@ function toggleSidebar() {
 
 function switchToStage(index) {
     // Allow switching to any stage regardless of status
-    
+
     currentStageIndex = index;
     loadStages();
     loadCurrentStage();
@@ -503,15 +522,15 @@ function switchToStage(index) {
 function saveTaskAnswer(stageId, taskId) {
     const answerEl = document.getElementById(`task-answer-${taskId}`);
     if (!answerEl) return;
-    
+
     const answer = answerEl.value.trim();
-    
+
     // Save to localStorage
     const key = `assignment-${assignmentData.id}-stage-${stageId}-task-${taskId}-answer`;
     localStorage.setItem(key, answer);
-    
+
     addConsoleMessage('Answer saved locally', 'success');
-    
+
     // Also sync to backend
     syncAnswerToBackend(stageId, taskId, answer);
 }
@@ -523,26 +542,26 @@ function getSavedAnswer(stageId, taskId) {
 
 function syncAnswerToBackend(stageId, taskId, answer) {
     if (!ipcRenderer) return;
-    
+
     const submission = {
         studentId: getStudentId(),
         stageId: stageId,
         answers: [{ taskId, answer }],
         timestamp: new Date().toISOString()
     };
-    
-    ipcRenderer.invoke('save-submission', { 
-        assignmentId: assignmentData.id, 
-        submission 
+
+    ipcRenderer.invoke('save-submission', {
+        assignmentId: assignmentData.id,
+        submission
     })
-    .then(res => {
-        if (res && res.success) {
-            console.log('Answer synced to backend');
-        }
-    })
-    .catch(err => {
-        console.error('Failed to sync answer:', err);
-    });
+        .then(res => {
+            if (res && res.success) {
+                console.log('Answer synced to backend');
+            }
+        })
+        .catch(err => {
+            console.error('Failed to sync answer:', err);
+        });
 }
 
 function saveTaskFile(stageId, taskId) {
@@ -551,22 +570,22 @@ function saveTaskFile(stageId, taskId) {
         addConsoleMessage('Editor not found', 'error');
         return;
     }
-    
+
     const filenameInput = document.getElementById(`filename-${taskId}`);
     const fileName = filenameInput ? filenameInput.value : 'main.py';
     const content = editorData.editor.getValue();
     const language = editorData.language;
-    
+
     // Save to localStorage
     fileManager.saveFile(stageId, taskId, fileName, content, language);
-    
+
     // Refresh explorer
     if (fileExplorer) fileExplorer.refresh();
-    
+
     addConsoleMessage(`File ${fileName} saved locally`, 'success');
 
     // Sync to backend (save to disk)
-     if (ipcRenderer) {
+    if (ipcRenderer) {
         const fileData = {
             studentId: getStudentId(),
             assignmentId: assignmentData.id,
@@ -575,7 +594,7 @@ function saveTaskFile(stageId, taskId) {
             fileName,
             content
         };
-        
+
         ipcRenderer.invoke('save-student-file', fileData)
             .then(res => {
                 if (res && res.success) {
@@ -594,13 +613,13 @@ function saveTaskFile(stageId, taskId) {
 function changeTaskLanguage(stageId, taskId) {
     const selector = document.getElementById(`language-${taskId}`);
     if (!selector) return;
-    
+
     const newLanguage = selector.value;
     currentLanguage = newLanguage;
-    
+
     // Update editor mode
     editorManager.changeLanguage(taskId, stageId, newLanguage);
-    
+
     // Update filename
     const ext = fileManager.getExtensionForLanguage(newLanguage);
     const filenameInput = document.getElementById(`filename-${taskId}`);
@@ -609,7 +628,7 @@ function changeTaskLanguage(stageId, taskId) {
         const newName = oldName.replace(/\.[^.]+$/, `.${ext}`);
         filenameInput.value = newName;
     }
-    
+
     addConsoleMessage(`Language changed to ${newLanguage}`, 'info');
 }
 
@@ -619,29 +638,29 @@ function runTaskCode(stageId, taskId) {
         addConsoleMessage('Editor not found', 'error', taskId);
         return;
     }
-    
+
     const code = editorData.editor.getValue();
     const language = editorData.language;
-    
+
     if (!code.trim()) {
         addConsoleMessage('No code to execute', 'error', taskId);
         return;
     }
-    
+
     if (!ipcRenderer) {
         addConsoleMessage('Code execution not available (not in Electron)', 'error', taskId);
         return;
     }
-    
+
     addConsoleMessage(`Running ${language} code...`, 'info', taskId);
     clearTaskConsole(stageId, taskId);
-    
+
     // Save file before running
     saveTaskFile(stageId, taskId);
-    
+
     // Remove existing listeners
     ipcRenderer.removeAllListeners('code-output');
-    
+
     // Listen for output
     ipcRenderer.on('code-output', (event, data) => {
         if (data.error) {
@@ -651,11 +670,11 @@ function runTaskCode(stageId, taskId) {
             addConsoleMessage(data.output, 'output', taskId);
         }
     });
-    
+
     // Send code to main process
     const filenameInput = document.getElementById(`filename-${taskId}`);
     const fileName = filenameInput ? filenameInput.value : 'main.py';
-    
+
     ipcRenderer.send('run-code', { code, language, fileName });
 }
 
@@ -671,12 +690,12 @@ function addConsoleMessage(message, type = 'info', taskId = null) {
     // Otherwise add to first available console or log to browser console
     const consoleId = taskId ? `console-content-${taskId}` : 'console-output';
     const consoleEl = document.getElementById(consoleId);
-    
+
     if (!consoleEl) {
         console.log(`[${type}] ${message}`);
         return;
     }
-    
+
     const messageDiv = document.createElement('div');
     messageDiv.className = `console-message ${type}`;
     messageDiv.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
@@ -686,13 +705,13 @@ function addConsoleMessage(message, type = 'info', taskId = null) {
 
 async function completeStage() {
     const stage = assignmentData.stages[currentStageIndex];
-    
+
     // 1. Save all work for current stage BEFORE moving
     await saveWork();
-    
+
     // 2. Mark completed
     stage.status = 'completed';
-    
+
     // 3. Move to next stage if available
     let isLastStage = false;
     if (currentStageIndex < assignmentData.stages.length - 1) {
@@ -704,7 +723,7 @@ async function completeStage() {
     } else {
         isLastStage = true;
     }
-    
+
     // 4. Save progress meta (updated index and statuses)
     const progressData = {
         currentStage: currentStageIndex,
@@ -716,7 +735,7 @@ async function completeStage() {
     // 5. Reload UI
     loadStages();
     loadCurrentStage();
-    
+
     if (isLastStage) {
         addConsoleMessage('All stages completed! You can now submit the assignment.', 'success');
     } else {
@@ -733,7 +752,7 @@ async function saveWork(isManual = false) {
     // Save all contents for current stage
     const stage = assignmentData.stages[currentStageIndex];
     if (!stage) return;
-    
+
     const stageAnswers = [];
 
     // Iterate all tasks in the current stage
@@ -744,10 +763,10 @@ async function saveWork(isManual = false) {
                 const filenameInput = document.getElementById(`filename-${task.id}`);
                 const fileName = filenameInput ? filenameInput.value : 'main.py';
                 const content = editorData.editor.getValue();
-                
+
                 // Save locally
                 fileManager.saveFile(stage.id, task.id, fileName, content, editorData.language);
-                
+
                 // Sync to backend (save student file)
                 if (ipcRenderer) {
                     try {
@@ -777,7 +796,7 @@ async function saveWork(isManual = false) {
     }
 
     if (fileExplorer) fileExplorer.refresh();
-    
+
     // Save progress metadata
     const progressData = {
         currentStage: currentStageIndex,
@@ -785,11 +804,11 @@ async function saveWork(isManual = false) {
         timestamp: new Date().toISOString()
     };
     localStorage.setItem(`assignment-${assignmentData.id}-progress`, JSON.stringify(progressData));
-    
+
     // Sync text answers to submission DB if any found
     if (ipcRenderer && stageAnswers.length > 0) {
         try {
-             await ipcRenderer.invoke('save-submission', {
+            await ipcRenderer.invoke('save-submission', {
                 assignmentId: assignmentData.id,
                 submission: {
                     studentId: getStudentId(),
@@ -815,7 +834,7 @@ function loadSavedProgress() {
     const key = `assignment-${assignmentData.id}-progress`;
     const raw = localStorage.getItem(key);
     if (!raw) return;
-    
+
     try {
         const saved = JSON.parse(raw);
         if (typeof saved.currentStage === 'number') {
@@ -844,7 +863,7 @@ function submitAssignment() {
     if (!confirm('Submit this assignment? This action cannot be undone.')) {
         return;
     }
-    
+
     // Collect all files from all stages
     const submissionData = {
         studentId: getStudentId(),
@@ -852,7 +871,7 @@ function submitAssignment() {
         submittedAt: new Date().toISOString(),
         stages: []
     };
-    
+
     assignmentData.stages.forEach(stage => {
         const stageData = {
             stageId: stage.id,
@@ -860,7 +879,7 @@ function submitAssignment() {
             status: stage.status,
             code: {}
         };
-        
+
         // Collect answers
         const answers = [];
         stage.tasks.forEach(task => {
@@ -872,7 +891,7 @@ function submitAssignment() {
             }
         });
         stageData.vivaAnswers = answers;
-        
+
         // Collect code files for each task
         stage.tasks.forEach(task => {
             if (task.type === 'code' || task.type === 'coding') {
@@ -888,10 +907,10 @@ function submitAssignment() {
                 }
             }
         });
-        
+
         submissionData.stages.push(stageData);
     });
-    
+
     // Send to backend
     if (ipcRenderer) {
         ipcRenderer.invoke('save-final-submission', submissionData)
@@ -923,7 +942,7 @@ function startTimer() {
         const seconds = Math.floor((elapsed % 60000) / 1000);
         const timerEl = document.getElementById('elapsed-time');
         if (timerEl) {
-            timerEl.textContent = 
+            timerEl.textContent =
                 `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
         }
     }, 1000);
@@ -940,9 +959,9 @@ function showHints() {
     const stage = assignmentData.stages[currentStageIndex];
     const modal = document.getElementById('hints-modal');
     const body = document.getElementById('hints-body');
-    
+
     if (!modal || !body) return;
-    
+
     let html = '<ul style="list-style: none; padding: 0;">';
     if (stage.hints && stage.hints.length > 0) {
         stage.hints.forEach(hint => {
@@ -952,7 +971,7 @@ function showHints() {
         html += '<li>No hints available for this stage.</li>';
     }
     html += '</ul>';
-    
+
     body.innerHTML = html;
     modal.classList.add('active');
 }
@@ -975,15 +994,15 @@ let terminalCount = 1;
 function initTerminal() {
     const terminalInput = document.getElementById('terminal-input');
     const terminalOutput = document.getElementById('terminal-output');
-    
+
     if (!terminalInput) return;
-    
+
     // Show welcome message
     appendTerminalLine('Welcome to VibeCheck Terminal', 'info');
     appendTerminalLine('Type commands and press Enter to execute.', 'info');
     appendTerminalLine('Type "help" for available commands.', 'info');
     appendTerminalLine('', 'output');
-    
+
     // Handle Enter key
     terminalInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
@@ -1013,7 +1032,7 @@ function initTerminal() {
             e.preventDefault();
         }
     });
-    
+
     // Setup IPC listener for terminal output
     if (ipcRenderer) {
         ipcRenderer.removeAllListeners('terminal-output');
@@ -1031,11 +1050,11 @@ function toggleTerminal() {
     const terminalPanel = document.getElementById('terminal-panel');
     const toggleBtn = document.getElementById('terminal-toggle-btn');
     const workspaceContainer = document.querySelector('.workspace-container');
-    
+
     if (!terminalPanel) return;
-    
+
     const isOpen = terminalPanel.classList.contains('open');
-    
+
     if (isOpen) {
         terminalPanel.classList.remove('open');
         toggleBtn.classList.remove('hidden');
@@ -1052,11 +1071,11 @@ function toggleTerminal() {
 function toggleTerminalSize() {
     const terminalPanel = document.getElementById('terminal-panel');
     const workspaceContainer = document.querySelector('.workspace-container');
-    
+
     if (!terminalPanel) return;
-    
+
     const isMaximized = terminalPanel.classList.contains('maximized');
-    
+
     if (isMaximized) {
         terminalPanel.classList.remove('maximized');
         workspaceContainer.classList.remove('terminal-maximized');
@@ -1079,12 +1098,12 @@ function clearTerminal() {
 function appendTerminalLine(text, type = 'output') {
     const terminalOutput = document.getElementById('terminal-output');
     if (!terminalOutput) return;
-    
+
     const line = document.createElement('div');
     line.className = `terminal-line ${type}`;
     line.textContent = text;
     terminalOutput.appendChild(line);
-    
+
     // Auto-scroll to bottom
     terminalOutput.scrollTop = terminalOutput.scrollHeight;
 }
@@ -1092,11 +1111,11 @@ function appendTerminalLine(text, type = 'output') {
 function executeTerminalCommand(command) {
     // Echo the command
     appendTerminalLine(`$ ${command}`, 'command');
-    
+
     // Handle built-in commands
     const cmd = command.toLowerCase().split(' ')[0];
     const args = command.substring(cmd.length).trim();
-    
+
     switch (cmd) {
         case 'help':
             showTerminalHelp();
@@ -1178,12 +1197,12 @@ function listFiles() {
         appendTerminalLine('File manager not initialized', 'error');
         return;
     }
-    
+
     const stage = assignmentData.stages[currentStageIndex];
     if (!stage) return;
-    
+
     appendTerminalLine(`Stage ${stage.id}: ${stage.title}`, 'info');
-    
+
     stage.tasks.forEach(task => {
         if (task.type === 'code' || task.type === 'coding') {
             const files = fileManager.getAllFiles(stage.id, task.id);
@@ -1201,7 +1220,7 @@ function runPythonCommand(args) {
         appendTerminalLine('Shell execution not available', 'error');
         return;
     }
-    
+
     // Check if running inline code with -c flag
     if (args.startsWith('-c ')) {
         const code = args.substring(3).replace(/^["']|["']$/g, '');
@@ -1222,7 +1241,7 @@ function runNodeCommand(args) {
         appendTerminalLine('Shell execution not available', 'error');
         return;
     }
-    
+
     if (args.startsWith('-e ')) {
         const code = args.substring(3).replace(/^["']|["']$/g, '');
         ipcRenderer.send('run-terminal-command', {
@@ -1242,14 +1261,14 @@ function runShellCommand(command) {
         appendTerminalLine('Shell execution not available (not in Electron)', 'error');
         return;
     }
-    
+
     ipcRenderer.send('run-terminal-command', { command, type: 'shell' });
 }
 
 function runCurrentFile() {
     const stage = assignmentData.stages[currentStageIndex];
     if (!stage) return;
-    
+
     // Find first coding task
     const codingTask = stage.tasks.find(t => t.type === 'code' || t.type === 'coding');
     if (codingTask) {
@@ -1306,7 +1325,7 @@ let aiState = {
 async function openAiAssistantForTask(taskId, stageId) {
     aiState.activeTaskId = taskId;
     aiState.activeStageId = stageId;
-    
+
     // Find context from assignmentData
     aiState.currentProblemStatement = "No Task Selected";
     try {
@@ -1323,7 +1342,7 @@ async function openAiAssistantForTask(taskId, stageId) {
 
     const modal = document.getElementById('ai-modal-overlay');
     if (modal) modal.classList.add('active');
-    
+
     await initAiConversation();
 }
 
@@ -1336,7 +1355,7 @@ function closeAiAssistant() {
 async function initAiConversation() {
     renderAiLoading("Analyzing problem and generating design questions...");
     aiState.step = 'loading-questions';
-    
+
     const problemStatement = aiState.currentProblemStatement;
 
     try {
@@ -1346,7 +1365,7 @@ async function initAiConversation() {
         }
 
         const result = await window.electron.ipcRenderer.invoke('ai-generate-questions', problemStatement);
-        
+
         if (result && result.questions) {
             aiState.questions = result.questions;
             aiState.step = 'showing-questions';
@@ -1363,7 +1382,7 @@ async function initAiConversation() {
 function renderAiLoading(message) {
     const body = document.getElementById('ai-modal-body');
     if (!body) return;
-    
+
     body.innerHTML = `
         <div class="ai-loading">
             <div class="spinner"></div>
@@ -1377,9 +1396,9 @@ function renderAiLoading(message) {
 function renderAiQuestions(questions) {
     const body = document.getElementById('ai-modal-body');
     if (!body) return;
-    
+
     let html = '<div class="ai-questions-form">';
-    
+
     questions.forEach((q, index) => {
         html += `
             <div class="ai-question-item">
@@ -1389,10 +1408,10 @@ function renderAiQuestions(questions) {
             </div>
         `;
     });
-    
+
     html += '</div>';
     body.innerHTML = html;
-    
+
     const nextBtn = document.getElementById('ai-next-btn');
     if (nextBtn) {
         nextBtn.innerText = "Generate Code";
@@ -1404,24 +1423,24 @@ function renderAiQuestions(questions) {
 async function handleAiSubmitAnswers() {
     const answers = [];
     let allAnswered = true;
-    
+
     aiState.questions.forEach((q, index) => {
         const el = document.getElementById(`ai-answer-${index}`);
         const val = el ? el.value.trim() : "";
         if (!val) allAnswered = false;
         answers.push({ question: q.text, answer: val });
     });
-    
+
     if (!allAnswered) {
         alert("Please answer all questions to proceed. The best code comes from good design consideration.");
         return;
     }
-    
+
     renderAiLoading("Designing and generating robust code...");
     aiState.step = 'loading-code';
-    
+
     const problemStatement = aiState.currentProblemStatement;
-    
+
     try {
         // Resolve target language
         let targetLanguage = 'python';
@@ -1433,26 +1452,26 @@ async function handleAiSubmitAnswers() {
         }
 
         const code = await window.electron.ipcRenderer.invoke('ai-generate-code', problemStatement, answers, targetLanguage);
-        
+
         // Inject Code into specific editor
         if (editorManager) {
             const editorInfo = editorManager.getEditor(aiState.activeTaskId, aiState.activeStageId);
             if (editorInfo && editorInfo.editor) {
                 editorInfo.editor.setValue(code);
             } else {
-                 console.warn("Target editor instance not found.");
+                console.warn("Target editor instance not found.");
             }
         } else {
             // Fallback for non-modular
-             const editor = document.querySelector('.CodeMirror').CodeMirror;
-             if (editor) editor.setValue(code);
+            const editor = document.querySelector('.CodeMirror').CodeMirror;
+            if (editor) editor.setValue(code);
         }
-        
+
         closeAiAssistant();
-        
+
     } catch (error) {
-         console.error(error);
-         renderAiError("Failed to generate code.");
+        console.error(error);
+        renderAiError("Failed to generate code.");
     }
 }
 
