@@ -1,0 +1,240 @@
+{
+  "meta": {
+    "version": "2.0",
+    "generator": "Courseware-Architect-AI",
+    "createdAt": "2026-01-25T14:00:00Z"
+  },
+  "title": "Build a Thread-Safe Transactional Key-Value Store",
+  "description": "Construct a robust in-memory database engine supporting ACID attributes, concurrent access, and memory management. This assignment moves from basic data structures to complex system design challenges.",
+  "difficulty": "Advanced",
+  "constraints": {
+    "noCopyPaste": true,
+    "noSelection": true,
+    "allowPause": true,
+    "blockExternalSearch": true
+  },
+  "stages": [
+    {
+      "id": 1,
+      "name": "Stage 1: Core Storage Engine",
+      "description": "Establish the foundational data structures and handling basic CRUD operations with rigorous edge case management.",
+      "tasks": [
+        {
+          "id": "1-1",
+          "title": "Data Structure Selection Strategy",
+          "type": "reasoning",
+          "description": "We need to support O(1) average time complexity for lookups but also support range queries in future iterations. Evaluate the trade-offs between using a HashMap versus a SkipList for the underlying storage. Which would you choose if range queries were a P0 requirement specifically?",
+          "marks": 5,
+          "validation": { "minLength": 100, "keywords": ["average case", "worst case", "locality", "ordering"] }
+        },
+        {
+          "id": "1-2",
+          "title": "Implement Base Storage Interface",
+          "type": "code-completion",
+          "description": "Implement the core `put` and `get` methods. Ensure that the storage can handle generic types but enforces strict null checks. See the boilerplate below.",
+          "language": "java",
+          "starterCode": "public class KVStore<K, V> {\n    private Map<K, V> store = new HashMap<>();\n\n    public void put(K key, V value) {\n        // TODO: Implement with validation. Throw IllegalArgumentException on null key.\n    }\n\n    public Optional<V> get(K key) {\n        // TODO: Implement\n        return Optional.empty();\n    }\n}",
+          "marks": 6
+        },
+        {
+          "id": "1-3",
+          "title": "Edge Case Identification: Data Types",
+          "type": "edge-case-generation",
+          "description": "List 3 distinct edge cases related to the keys being stored. Consider mutability and hashing. What happens if a key's internal state changes after insertion?",
+          "marks": 4
+        },
+        {
+          "id": "1-4",
+          "title": "Debug: Custom Resizing Logic",
+          "type": "debugging",
+          "description": "The following implementation of a custom hash map resizing logic causes an infinite loop under specific load factors. Identify the bug and write the fix.",
+          "language": "python",
+          "starterCode": "def resize(self):\n    old_buckets = self.buckets\n    self.capacity *= 2\n    self.buckets = [[] for _ in range(self.capacity)]\n    for bucket in old_buckets:\n        for key, value in bucket:\n            # BUG: This line causes issues during re-hashing of colliding elements\n            idx = hash(key) % len(old_buckets) \n            self.buckets[idx].append((key, value))",
+          "marks": 8
+        },
+        {
+          "id": "1-5",
+          "title": "Theory: Hash Collisions",
+          "type": "theory",
+          "description": "Explain how Open Addressing (Linear Probing) degrades in performance compared to Chaining (Adjacency Lists) when the load factor exceeds 0.7. Why does clustering occur?",
+          "marks": 5
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Stage 2: Transaction Management (ACID)",
+      "description": "Implement atomicity and isolation using write-ahead logging or shadow buffering techniques.",
+      "tasks": [
+        {
+          "id": "2-1",
+          "title": "Conceptual: Rollback Mechanism",
+          "type": "design",
+          "description": "Design a 'Snapshot Isolation' mechanism. How will you store the previous versions of modified keys? Describe the data structure for the 'Undo Log'.",
+          "marks": 6
+        },
+        {
+          "id": "2-2",
+          "title": "Implement: BeginTransaction",
+          "type": "code-completion",
+          "description": "Implement `beginTransaction()`. It should initialize a local transaction context that shadows the main store.",
+          "language": "java",
+          "starterCode": "public class TransactionManager {\n    private ThreadLocal<Map<String, String>> transactionBuffer = new ThreadLocal<>();\n    \n    public void begin() {\n        if (transactionBuffer.get() != null) throw new IllegalStateException(\"Transaction active\");\n        // TODO: Initialize buffer\n    }\n}",
+          "marks": 6
+        },
+        {
+          "id": "2-3",
+          "title": "Fix: Broken Atomicity",
+          "type": "code-fix",
+          "description": "The `commit()` method below fails to maintain atomicity if an exception occurs halfway through copying changes. Fix the logic to ensure all-or-nothing execution.",
+          "language": "python",
+          "starterCode": "def commit(self, buffer):\n    try:\n        for key, val in buffer.items():\n            self.main_store[key] = val\n            # Simulate failure\n            if key == 'poison': raise Exception(\"Disk Fail\")\n    except:\n        print(\"Error occurred\")\n        # BUG: No rollback logic here! The store is partially updated.\n        return False\n    return True",
+          "marks": 8
+        },
+        {
+          "id": "2-4",
+          "title": "Logic: Nested Transactions",
+          "type": "reasoning",
+          "description": "If we support nested transactions (savepoints), what is the complexity implication on the Commit operation? Should inner transactions commit to the global store or the parent transaction?",
+          "marks": 5
+        },
+        {
+          "id": "2-5",
+          "title": "Execution Order: Commit Flow",
+          "type": "ordering",
+          "description": "Order the steps for a Two-Phase Commit (2PC): [1. Phase 2: Send Commit/Abort, 2. Coordinator sends Prepare, 3. Participants vote, 4. Participants execute logic locally]",
+          "marks": 4
+        },
+        {
+          "id": "2-6",
+          "title": "Edge Case: Dirty Reads",
+          "type": "testing",
+          "description": "Write a test case scenario where T1 reads a value written by T2 before T2 commits (Dirty Read). How does your system prevent this?",
+          "marks": 6
+        },
+        {
+          "id": "2-7",
+          "title": "Interpretation: Isolation Levels",
+          "type": "interpretation",
+          "description": "Given the logs below, identify which Isolation Level is being violated.\nT1: Read X (10)\nT2: Write X (20)\nT2: Commit\nT1: Read X (20) -> Sees new value",
+          "marks": 5
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Stage 3: High Concurrency & Thread Safety",
+      "description": "Handle multiple simultaneous clients ensuring data integrity without sacrificing performance.",
+      "tasks": [
+        {
+          "id": "3-1",
+          "title": "Code Fix: Double-Checked Locking",
+          "type": "code-fix",
+          "description": "The Singleton initialization below is not thread-safe in Java. Fix it using `volatile`.",
+          "language": "java",
+          "starterCode": "public class Database {\n    private static Database instance;\n    public static Database getInstance() {\n        if (instance == null) {\n            synchronized(Database.class) {\n                if (instance == null) {\n                    instance = new Database();\n                }\n            }\n        }\n        return instance;\n    }\n}",
+          "marks": 7
+        },
+        {
+          "id": "3-2",
+          "title": "Debug: Deadlock Scenario",
+          "type": "debugging",
+          "description": "Analyze the following code. Two threads obtain locks in different orders. Identify exactly where the deadlock occurs.",
+          "language": "python",
+          "starterCode": "def transfer(acctA, acctB, amount):\n    with acctA.lock:\n        sleep(0.1)\n        with acctB.lock:\n             acctA.debit(amount)\n             acctB.credit(amount)\n# Hint: What if Thread 2 calls transfer(acctB, acctA)?",
+          "marks": 8
+        },
+        {
+          "id": "3-3",
+          "title": "Impl: ReadWriteLock",
+          "type": "code-completion",
+          "description": "Replace generic `synchronized` blocks with `ReentrantReadWriteLock` to allow multiple concurrent readers. Implement the `getSafe` method.",
+          "language": "java",
+          "starterCode": "private final ReadWriteLock lock = new ReentrantReadWriteLock();\n\npublic String getSafe(String key) {\n    // TODO: Acquire Read Lock\n    try {\n        return store.get(key);\n    } finally {\n        // TODO: Release Lock\n    }\n}",
+          "marks": 6
+        },
+        {
+          "id": "3-4",
+          "title": "Theory: Optimistic Concurrency Control",
+          "type": "theory",
+          "description": "Explain how CAS (Compare-And-Swap) operations eliminate the need for mutexes. What is the ABA problem?",
+          "marks": 5
+        },
+        {
+          "id": "3-5",
+          "title": "Design: Granular Locking",
+          "type": "system-design",
+          "description": "Instead of locking the entire Map, we want to use 'Segmented Locking' (like ConcurrentHashMap). Design the structure of specific bucket locks.",
+          "marks": 7
+        },
+        {
+          "id": "3-6",
+          "title": "Cross-Questioning: Synchronized vs Reentrant",
+          "type": "reasoning",
+          "description": "Why would you choose `ReentrantLock` over the `synchronized` keyword? Give 2 specific capabilities ReentrantLock provides.",
+          "marks": 4
+        },
+        {
+          "id": "3-7",
+          "title": "Real World: Thundering Herd Problem",
+          "type": "scenario",
+          "description": "Thousands of threads wake up simultaneously to acquire a lock when it is released, causing CPU spike. How do you mitigate this?",
+          "marks": 5
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Stage 4: Optimization & Scalability",
+      "description": "Push the boundaries of the system with memory limits, eviction policies, and distributed concepts.",
+      "tasks": [
+        {
+          "id": "4-1",
+          "title": "Impl: LRU Cache Eviction",
+          "type": "code-completion",
+          "description": "Implement the `evict()` method for an LRU cache using a Doubly Linked List and Hash Map.",
+          "language": "python",
+          "starterCode": "class LRUCache:\n    def put(self, key, value):\n        if len(self.map) >= self.capacity:\n            self.evict()\n        # ... insert logic\n        \n    def evict(self):\n        # TODO: Remove Least Recently Used item from Map and List\n        pass",
+          "marks": 8
+        },
+        {
+          "id": "4-2",
+          "title": "Debug: Memory Leak",
+          "type": "debugging",
+          "description": "The node removal logic leaves 'ghost' references, preventing GC. Find the missing reference cleanup.",
+          "language": "java",
+          "starterCode": "public void removeNode(Node n) {\n    if (n.prev != null) n.prev.next = n.next;\n    if (n.next != null) n.next.prev = n.prev;\n    // BUG: n is removed from chain but n.next and n.prev still hold refs?\n    // Actually, look at the map removal.\n}",
+          "marks": 7
+        },
+        {
+          "id": "4-3",
+          "title": "Design: Sharding Key Selection",
+          "type": "system-design",
+          "description": "We are moving to a distributed cluster. We need to shard data based on 'UserID'. However, 'UserID' allocation is sequential, leading to hotspots. Propose a consistent hashing strategy.",
+          "marks": 6
+        },
+        {
+          "id": "4-4",
+          "title": "Trade-off: CAP Theorem",
+          "type": "reasoning",
+          "description": "In the event of a Network Partition (P), you must choose between Consistency (C) and Availability (A). For a banking ledger system, which do you pick and why?",
+          "marks": 5
+        },
+        {
+          "id": "4-5",
+          "title": "Interpretation: Profiler Flame Graph",
+          "type": "interpretation",
+          "description": "A CPU profile shows 60% of time spent in `String.hashCode()`. What does this suggest about our keys? How do we optimize?",
+          "marks": 5
+        },
+        {
+          "id": "4-6",
+          "title": "Edge Case: Clock Skew",
+          "type": "testing",
+          "description": "In a distributed version using timestamps for 'Last-Write-Wins', how does server clock skew affect data consistency?",
+          "marks": 5
+        }
+      ]
+    }
+  ]
+}

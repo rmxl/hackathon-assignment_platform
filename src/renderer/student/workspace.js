@@ -125,8 +125,11 @@ function transformAssignmentData(assignment) {
                             id: subIndex + 1,
                             name: substage.name || `Task ${subIndex + 1}`,
                             type: type,
-                            question: substage.value || substage.name || 'Complete this task',
-                            marks: substage.marks || 0
+                            question: substage.question || substage.value || substage.name || 'Complete this task',
+                            marks: substage.marks || 0,
+                            codeTemplate: substage.codeTemplate || substage.starterCode || '',
+                            language: substage.language || 'python',
+                            hints: substage.hints || []
                         });
                     }
                 });
@@ -442,8 +445,9 @@ function initializeTaskEditor(task, stageId) {
         return;
     }
     
-    // Get default language and filename
-    const language = currentLanguage;
+    // Get language and filename
+    const language = task.language || currentLanguage || 'python';
+    // Update global state if needed or just use local
     const fileName = `main.${fileManager.getExtensionForLanguage(language)}`;
     
     // Load saved code or use template
@@ -452,7 +456,12 @@ function initializeTaskEditor(task, stageId) {
     if (savedFile) {
         initialCode = savedFile.content;
     } else {
-        initialCode = fileManager.getTemplateForLanguage(language);
+         // Use task specific template if available, otherwise generic
+        if (task.codeTemplate && task.codeTemplate.trim().length > 0) {
+            initialCode = task.codeTemplate;
+        } else {
+            initialCode = fileManager.getTemplateForLanguage(language);
+        }
         // Save initial template
         fileManager.saveFile(stageId, task.id, fileName, initialCode, language);
     }

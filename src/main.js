@@ -36,6 +36,8 @@ app.whenReady().then(() => {
 const { ipcMain } = require('electron');
 const { runPipeline } = require('./backend/parsingPipeline');
 const { setupCodeExecutionHandlers } = require('./backend/codeExecutor');
+const { parseAssignmentJSON } = require('./backend/assignmentParser');
+const fs = require('fs');
 
 // IPC Handlers
 const {
@@ -73,6 +75,18 @@ ipcMain.handle('parse-pdf', async (event, buffer, apiKey) => {
     return { success: true, data: result };
   } catch (error) {
     console.error('PDF Parse Error:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle('load-debug-assignment', async (event, filePath) => {
+  try {
+    const rawData = fs.readFileSync(filePath, 'utf-8');
+    const assignment = parseAssignmentJSON(rawData);
+    const saveResult = await saveAssignment(assignment);
+    return { success: true, data: assignment, id: saveResult.id };
+  } catch (error) {
+    console.error('Debug Load Error:', error);
     return { success: false, error: error.message };
   }
 });

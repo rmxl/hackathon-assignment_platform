@@ -343,14 +343,38 @@ function renderTabs() {
 
 function renderSubstageCard(sub, stageIndex, subIndex) {
     const badgeClass = `badge-${sub.type || 'default'}`;
+    
+    // Basic HTML escaping
+    const escapeHtml = (text) => {
+        if (!text) return '';
+        return text
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+    };
+
+    let contentHtml = `<p>${escapeHtml(sub.value || 'No description provided.')}</p>`;
+
+    // If code template exists, show a preview
+    if (sub.codeTemplate) {
+        contentHtml += `
+            <div style="margin-top: 10px; background: rgba(0,0,0,0.4); padding: 10px; border-radius: 6px; border: 1px solid var(--glass-border);">
+                <div style="font-size: 0.8em; opacity: 0.7; margin-bottom: 5px;">STARTER CODE PREVIEW</div>
+                <pre style="margin: 0; font-family: 'Fira Code', monospace; font-size: 0.85em; overflow-x: auto; color: #a9b7c6;">${escapeHtml(sub.codeTemplate)}</pre>
+            </div>
+        `;
+    }
+
     return `
         <div class="substage-card" data-stage="${stageIndex}" data-substage="${subIndex}">
             <div class="substage-header-prof">
-                <span class="substage-title-prof">${sub.name || 'Untitled Task'}</span>
+                <span class="substage-title-prof">${escapeHtml(sub.name || 'Untitled Task')}</span>
                 <span class="substage-type-prof ${badgeClass}">${(sub.type === 'code' ? 'coding' : sub.type) || 'task'}</span>
             </div>
             <div class="substage-body-prof">
-                <p>${sub.value || 'No description provided.'}</p>
+                ${contentHtml}
             </div>
             <div class="substage-footer-prof">
                 <span class="marks-badge">${sub.marks || 0} Marks</span>
@@ -488,6 +512,65 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     loadUserInfo();
+
+    // --- DEBUG: Load del.json functionality ---
+    const debugBtn = document.getElementById('load-debug-btn');
+    if (debugBtn) {
+        debugBtn.addEventListener('click', async () => {
+             const statusText = document.getElementById('upload-status');
+             if(statusText) {
+                 statusText.innerText = 'Loading debug assignment...';
+                 statusText.style.color = 'var(--text-color)';
+             }
+             
+             try {
+                // Determined absolute path to del.json usually relative to where electron started
+                // We use 'chell.json' now for the robust structure
+                const response = await ipcRenderer.invoke('load-debug-assignment', 'chell.json');
+                console.log("Debug Response:", response);
+                 
+                if(response.success) {
+                     // Directly set the stages to global state
+                     stages = response.data.substages; // The parser's new "substages" property (was tasks)
+                     // Actually parser returns assignment -> stages. 
+                     // And each stage has substages.
+                     // Wait, `stages` variable in app.js is the list of stages.
+                     // result.data is the assignment object.
+                     stages = response.data.stages;
+                     
+                     // Update Metadata UI
+                     const titleInput = document.getElementById('assign-title');
+                     const descInput = document.getElementById('assign-desc');
+                     
+                     if(titleInput) titleInput.value = response.data.title;
+                     if(descInput) descInput.value = response.data.description;
+                     
+                     // Constraints
+                     if (response.data.constraints) {
+                        const noCopy = document.getElementById('no-copy-paste');
+                        const noSel = document.getElementById('no-selection');
+                        if(noCopy) noCopy.checked = response.data.constraints.noCopyPaste;
+                        if(noSel) noSel.checked = response.data.constraints.noSelection;
+                     }
+
+                     renderTabs(); // Re-render the cards (renderTabs is the correct function name)
+                     
+                     if(statusText) {
+                         statusText.innerText = '✅ Debug Loaded & Saved!';
+                         statusText.style.color = 'var(--success-color)';
+                     }
+                     alert("Debug Assignment Loaded Successfully!");
+                } else {
+                     if(statusText) statusText.innerText = 'Error loading debug.';
+                     alert("Error: " + response.error);
+                }
+             } catch (err) {
+                 console.error(err);
+                 alert("IPC Error: " + err.message);
+             }
+        });
+    }
+    // ------------------------------------------
 
     // Modal Background Click Handlers
     const setupModalClose = (modalId, closeFn) => {
