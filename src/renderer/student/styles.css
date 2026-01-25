@@ -15,7 +15,7 @@
     --sunset-peach: #ffb347;
     --sunset-yellow: #ffd93d;
     --sunset-lavender: #a388ee;
-    
+
     /* UI Colors */
     --bg-primary: #0f0f1e;
     --bg-secondary: #1a1a2e;
@@ -23,12 +23,12 @@
     --text-primary: #ffffff;
     --text-secondary: #b8b8d1;
     --text-muted: #7d7d9e;
-    
+
     /* Gradients */
     --gradient-sunset: linear-gradient(135deg, #ff6b6b 0%, #ff8e53 50%, #ffd93d 100%);
     --gradient-purple: linear-gradient(135deg, #533483 0%, #a388ee 100%);
     --gradient-card: linear-gradient(145deg, #1e1e3f 0%, #2a2a4e 100%);
-    
+
     /* Shadows */
     --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
     --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4);
@@ -52,29 +52,100 @@ body {
     border-right: 1px solid rgba(255, 255, 255, 0.05);
     display: flex;
     flex-direction: column;
-    padding: 32px 0;
+    padding: 32px 16px;
+    /* Adjusted padding */
     box-shadow: var(--shadow-md);
+    transition: width 0.3s ease;
+    overflow: hidden;
+    position: relative;
+}
+
+.sidebar.collapsed {
+    width: 80px;
+}
+
+.sidebar-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 48px;
+    padding: 0 16px;
+    position: relative;
 }
 
 .logo {
-    padding: 0 32px;
-    margin-bottom: 48px;
+    /* Logo content */
+}
+
+.hamburger-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-size: 24px;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 4px;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    /* Position absolute to keep it stable when collapsing */
+    position: absolute;
+    right: 16px;
+    top: 0;
+}
+
+.hamburger-btn:hover {
+    color: var(--sunset-coral);
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.sidebar.collapsed .logo,
+.sidebar.collapsed .tagline,
+.sidebar.collapsed .nav-item span,
+.sidebar.collapsed .user-details {
+    opacity: 0;
+    pointer-events: none;
+    display: none;
+}
+
+.sidebar.collapsed .sidebar-header {
+    justify-content: center;
+    margin-bottom: 30px;
+}
+
+.sidebar.collapsed .hamburger-btn {
+    position: static;
+    /* Center it when collapsed */
+}
+
+.sidebar.collapsed .nav-item {
+    justify-content: center;
+    padding: 16px;
+}
+
+.sidebar.collapsed .user-info {
+    padding: 8px;
+    justify-content: center;
 }
 
 .logo h1 {
-    font-size: 32px;
+    font-size: 24px;
+    /* Slightly smaller to fit with button */
     font-weight: 700;
     background: var(--gradient-sunset);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
     margin-bottom: 4px;
+    white-space: nowrap;
 }
 
 .tagline {
     color: var(--text-muted);
     font-size: 14px;
     font-style: italic;
+    white-space: nowrap;
 }
 
 .nav-menu {
@@ -178,6 +249,7 @@ body {
         opacity: 0;
         transform: translateY(20px);
     }
+
     to {
         opacity: 1;
         transform: translateY(0);
@@ -268,6 +340,11 @@ body {
     box-shadow: var(--shadow-sm);
 }
 
+.tab-icon {
+    width: 20px;
+    height: 20px;
+}
+
 .tab-content {
     display: none;
 }
@@ -275,6 +352,10 @@ body {
 .tab-content.active {
     display: block;
     animation: fadeIn 0.3s ease;
+}
+
+.assignments-content {
+    margin-top: 24px;
 }
 
 /* Assignments Grid */
@@ -683,7 +764,7 @@ body {
     .profile-container {
         grid-template-columns: 1fr;
     }
-    
+
     .assignments-grid {
         grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
     }
@@ -693,22 +774,22 @@ body {
     .sidebar {
         width: 80px;
     }
-    
+
     .logo h1,
     .tagline,
     .nav-item span,
     .user-details {
         display: none;
     }
-    
+
     .nav-item {
         justify-content: center;
     }
-    
+
     .main-content {
         padding: 24px;
     }
-    
+
     .assignments-grid {
         grid-template-columns: 1fr;
     }

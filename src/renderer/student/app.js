@@ -1,12 +1,17 @@
 // Import IPC Renderer for communication with backend
 const { ipcRenderer } = require('electron');
 
-// Sample data for assignments - will be populated from database
+// Sample data for assignments - will be populated from// DOM Elements
 let assignmentsData = {
     current: [],
     upcoming: [],
     past: []
 };
+
+function toggleSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    sidebar.classList.toggle('collapsed');
+}
 
 // Initialize the app
 document.addEventListener('DOMContentLoaded', async () => {
@@ -15,14 +20,33 @@ document.addEventListener('DOMContentLoaded', async () => {
     await fetchAssignmentsFromDatabase();
     loadAssignments();
     updateStats();
+    loadUserInfo();
 });
+
+function loadUserInfo() {
+    const name = localStorage.getItem('user_name') || 'Student';
+    const email = localStorage.getItem('user_email') || '2023XXXX';
+
+    const nameEl = document.querySelector('.user-name');
+    const idEl = document.querySelector('.user-id');
+    const avatarEl = document.querySelector('.user-avatar');
+
+    if (nameEl) nameEl.textContent = name;
+    if (idEl) idEl.textContent = email;
+
+    if (avatarEl) {
+        // Create initials
+        const initials = name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+        avatarEl.textContent = initials;
+    }
+}
 
 // Fetch assignments from database
 async function fetchAssignmentsFromDatabase() {
     try {
         const assignments = await ipcRenderer.invoke('get-assignments');
         console.log('Fetched assignments:', assignments);
-        
+
         // Transform and categorize assignments
         assignmentsData.current = assignments.map(assignment => ({
             id: assignment.id,
@@ -34,7 +58,7 @@ async function fetchAssignmentsFromDatabase() {
             completedStages: 0,
             assignmentData: assignment // Store full data for workspace
         }));
-        
+
         assignmentsData.upcoming = [];
         assignmentsData.past = [];
     } catch (error) {
@@ -46,15 +70,15 @@ async function fetchAssignmentsFromDatabase() {
 function initializeNavigation() {
     const navItems = document.querySelectorAll('.nav-item');
     const pages = document.querySelectorAll('.page');
-    
+
     navItems.forEach(item => {
         item.addEventListener('click', () => {
             const targetPage = item.dataset.page;
-            
+
             // Update active nav item
             navItems.forEach(nav => nav.classList.remove('active'));
             item.classList.add('active');
-            
+
             // Update active page
             pages.forEach(page => page.classList.remove('active'));
             document.getElementById(`${targetPage}-page`).classList.add('active');
@@ -66,15 +90,15 @@ function initializeNavigation() {
 function initializeTabs() {
     const tabs = document.querySelectorAll('.tab');
     const tabContents = document.querySelectorAll('.tab-content');
-    
+
     tabs.forEach(tab => {
         tab.addEventListener('click', () => {
             const targetTab = tab.dataset.tab;
-            
+
             // Update active tab
             tabs.forEach(t => t.classList.remove('active'));
             tab.classList.add('active');
-            
+
             // Update active tab content
             tabContents.forEach(content => content.classList.remove('active'));
             document.getElementById(`${targetTab}-tab`).classList.add('active');
@@ -91,18 +115,18 @@ function loadAssignments() {
 
 function renderCurrentAssignments() {
     const container = document.getElementById('current-assignments');
-    
+
     if (assignmentsData.current.length === 0) {
         container.innerHTML = createEmptyState('📚', 'No current assignments', 'All caught up!');
         return;
     }
-    
+
     container.innerHTML = assignmentsData.current.map(assignment => `
         <div class="assignment-card">
             <div class="assignment-header">
                 <div class="assignment-course">${assignment.course}</div>
                 <h3 class="assignment-title">${assignment.title}</h3>
-                <p class="assignment-description">${assignment.description}</p>
+
             </div>
             
             <div class="assignment-meta">
@@ -139,18 +163,18 @@ function renderCurrentAssignments() {
 
 function renderUpcomingAssignments() {
     const container = document.getElementById('upcoming-assignments');
-    
+
     if (assignmentsData.upcoming.length === 0) {
         container.innerHTML = createEmptyState('🎯', 'No upcoming assignments', 'Check back later for new assignments');
         return;
     }
-    
+
     container.innerHTML = assignmentsData.upcoming.map(assignment => `
         <div class="assignment-card">
             <div class="assignment-header">
                 <div class="assignment-course">${assignment.course}</div>
                 <h3 class="assignment-title">${assignment.title}</h3>
-                <p class="assignment-description">${assignment.description}</p>
+
             </div>
             
             <div class="assignment-meta">
@@ -185,18 +209,18 @@ function renderUpcomingAssignments() {
 
 function renderPastAssignments() {
     const container = document.getElementById('past-assignments');
-    
+
     if (assignmentsData.past.length === 0) {
         container.innerHTML = createEmptyState('📝', 'No past assignments', 'Completed assignments will appear here');
         return;
     }
-    
+
     container.innerHTML = assignmentsData.past.map(assignment => `
         <div class="assignment-card">
             <div class="assignment-header">
                 <div class="assignment-course">${assignment.course}</div>
                 <h3 class="assignment-title">${assignment.title}</h3>
-                <p class="assignment-description">${assignment.description}</p>
+
             </div>
             
             <div class="assignment-meta">
@@ -271,7 +295,7 @@ function createEmptyState(icon, title, subtitle) {
 }
 
 // Action handlers - Make them globally accessible
-window.attemptAssignment = function(id) {
+window.attemptAssignment = function (id) {
     console.log(`Attempting assignment ${id}`);
     // Find the assignment and save full data to localStorage
     const assignment = assignmentsData.current.find(a => a.id === id);
@@ -285,10 +309,17 @@ window.attemptAssignment = function(id) {
     window.location.href = 'assignment-workspace.html';
 }
 
-window.viewAssignment = function(id) {
+window.viewAssignment = function (id) {
     console.log(`Viewing assignment ${id}`);
     // Save assignment ID to localStorage
     localStorage.setItem('viewAssignmentId', id);
     // Navigate to assignment workspace in view-only mode
     window.location.href = 'assignment-workspace.html?mode=view';
+}
+
+window.logout = function () {
+    localStorage.removeItem('user_role');
+    localStorage.removeItem('user_email');
+    localStorage.removeItem('user_name');
+    window.location.href = '../auth/login.html';
 }
