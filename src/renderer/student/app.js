@@ -24,16 +24,34 @@ async function fetchAssignmentsFromDatabase() {
         console.log('Fetched assignments:', assignments);
         
         // Transform and categorize assignments
-        assignmentsData.current = assignments.map(assignment => ({
-            id: assignment.id,
-            course: assignment.course || 'General',
-            title: assignment.title,
-            description: assignment.description,
-            deadline: assignment.deadline || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-            stages: assignment.stages ? assignment.stages.length : 1,
-            completedStages: 0,
-            assignmentData: assignment // Store full data for workspace
-        }));
+        assignmentsData.current = assignments.map(assignment => {
+            // Calculate progress from localStorage
+            let completedStages = 0;
+            const progressKey = `assignment-${assignment.id}-progress`;
+            const rawProgress = localStorage.getItem(progressKey);
+            
+            if (rawProgress) {
+                try {
+                    const progress = JSON.parse(rawProgress);
+                    if (progress.stages && Array.isArray(progress.stages)) {
+                        completedStages = progress.stages.filter(s => s.status === 'completed').length;
+                    }
+                } catch (e) {
+                    console.error('Error parsing progress for assignment', assignment.id, e);
+                }
+            }
+
+            return {
+                id: assignment.id,
+                course: assignment.course || 'General',
+                title: assignment.title,
+                description: assignment.description,
+                deadline: assignment.deadline || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+                stages: assignment.stages ? assignment.stages.length : 1,
+                completedStages: completedStages,
+                assignmentData: assignment // Store full data for workspace
+            };
+        });
         
         assignmentsData.upcoming = [];
         assignmentsData.past = [];
@@ -130,7 +148,7 @@ function renderCurrentAssignments() {
             
             <div class="assignment-actions">
                 <button class="btn btn-primary" onclick="attemptAssignment('${assignment.id}')">
-                    Attempt Assignment
+                    ${assignment.completedStages > 0 ? (assignment.completedStages === assignment.stages ? 'Review' : 'Continue') : 'Start'} Assignment
                 </button>
             </div>
         </div>

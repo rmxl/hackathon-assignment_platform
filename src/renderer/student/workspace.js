@@ -481,8 +481,14 @@ function addCompleteStageButton(container) {
 
 function toggleSidebar() {
     const sidebar = document.querySelector('.stages-sidebar');
+    const terminalPanel = document.getElementById('terminal-panel');
+    
     if (sidebar) {
         sidebar.classList.toggle('collapsed');
+        if (terminalPanel) {
+            terminalPanel.classList.toggle('full-width');
+        }
+        
         // Force layout update for CodeMirror editors if they exist
         setTimeout(() => {
             if (editorManager && editorManager.activeEditor) {
@@ -662,7 +668,8 @@ function runTaskCode(stageId, taskId) {
 function clearTaskConsole(stageId, taskId) {
     const consoleEl = document.getElementById(`console-content-${taskId}`);
     if (consoleEl) {
-        consoleEl.innerHTML = '<div class="console-message">Console cleared.</div>';
+        consoleEl.innerHTML = '';
+        addConsoleMessage('Console cleared.', 'info', taskId);
     }
 }
 
