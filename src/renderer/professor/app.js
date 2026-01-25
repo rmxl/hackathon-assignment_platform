@@ -209,6 +209,25 @@ async function generateWithAI() {
     }
 }
 
+// Load User Info
+function loadUserInfo() {
+    const name = localStorage.getItem('user_name') || 'Professor';
+    const email = localStorage.getItem('user_email') || 'professor@iiit.ac.in';
+
+    const nameEl = document.querySelector('.user-name');
+    const idEl = document.querySelector('.user-id');
+    const avatarEl = document.querySelector('.user-avatar');
+
+    if (nameEl) nameEl.textContent = name;
+    if (idEl) idEl.textContent = email;
+
+    if (avatarEl) {
+        // Create initials
+        const initials = name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+        avatarEl.textContent = initials;
+    }
+}
+
 // Toast notification helper
 function showToast(message, type = 'info') {
     const toast = document.createElement('div');
@@ -467,6 +486,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (role !== 'professor') {
         console.warn("User role is not professor:", role);
     }
+
+    loadUserInfo();
 
     // Modal Background Click Handlers
     const setupModalClose = (modalId, closeFn) => {
