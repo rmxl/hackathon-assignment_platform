@@ -514,9 +514,11 @@ document.addEventListener('DOMContentLoaded', () => {
     loadUserInfo();
 
     // --- DEBUG: Load del.json functionality ---
+    // --- DEBUG: Load del.json functionality ---
     const debugBtn = document.getElementById('load-debug-btn');
     if (debugBtn) {
-        debugBtn.addEventListener('click', async () => {
+        // Use onclick to prevent multiple listeners
+        debugBtn.onclick = async () => {
             const statusText = document.getElementById('upload-status');
             if (statusText) {
                 statusText.innerText = 'Loading debug assignment...';
@@ -531,11 +533,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 if (response.success) {
                     // Directly set the stages to global state
-                    stages = response.data.substages; // The parser's new "substages" property (was tasks)
-                    // Actually parser returns assignment -> stages. 
-                    // And each stage has substages.
-                    // Wait, `stages` variable in app.js is the list of stages.
-                    // result.data is the assignment object.
                     stages = response.data.stages;
 
                     // Update Metadata UI
@@ -545,15 +542,19 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (titleInput) titleInput.value = response.data.title;
                     if (descInput) descInput.value = response.data.description;
 
-                    // Constraints
-                    if (response.data.constraints) {
-                        // Constraints removed from UI
+                    // Reset currentAssignmentId so we don't accidentally overwrite an old one unless explicitly intended
+                    // However, if we WANT this to be a new assignment, we should keep it null.
+                    currentAssignmentId = null;
+                    const publishBtn = document.getElementById('publish-btn');
+                    if (publishBtn) {
+                        publishBtn.innerText = 'Publish Assignment';
+                        publishBtn.disabled = false;
                     }
 
-                    renderTabs(); // Re-render the cards (renderTabs is the correct function name)
+                    renderTabs();
 
                     if (statusText) {
-                        statusText.innerText = '✅ Debug Loaded & Saved!';
+                        statusText.innerText = '✅ Debug Loaded!';
                         statusText.style.color = 'var(--success-color)';
                     }
                     alert("Debug Assignment Loaded Successfully!");
@@ -565,7 +566,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 console.error(err);
                 alert("IPC Error: " + err.message);
             }
-        });
+        };
     }
     // ------------------------------------------
 
@@ -1518,7 +1519,11 @@ document.addEventListener('DOMContentLoaded', () => {
         currentStep = 2;
         updateUI();
 
-        alert('Assignment loaded for editing. Make your changes and click "Publish Assignment" to update.');
+        // Update button text to reflect editing state
+        const publishBtn = document.getElementById('publish-btn');
+        if (publishBtn) publishBtn.innerText = 'Update Assignment';
+
+        alert('Assignment loaded for editing. Make your changes and click "Update Assignment" to update.');
     };
 
     // Export function removed
@@ -1548,7 +1553,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // Publish Button Handler
     const publishBtn = document.getElementById('publish-btn');
     if (publishBtn) {
-        publishBtn.addEventListener('click', async () => {
+        // Use onclick to prevent multiple listeners accumulating if this script runs multiple times
+        publishBtn.onclick = async () => {
             const title = document.getElementById('assign-title').value;
             const description = document.getElementById('assign-desc').value;
             const deadline = document.getElementById('assign-deadline').value;
@@ -1605,7 +1611,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 if (result.success) {
                     alert("Assignment Published Successfully!");
-                    // Optional: redirect or reset form here if needed
+                    // Update global ID so subsequent saves are UPDATES, not new creations
+                    if (result.id) {
+                        currentAssignmentId = result.id;
+                        publishBtn.innerText = 'Update Assignment';
+                    }
                 } else {
                     alert("Failed to publish: " + result.error);
                 }
@@ -1618,6 +1628,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 publishBtn.style.opacity = '1';
                 publishBtn.innerText = 'Publish Assignment';
             }
-        });
+        };
     }
 });

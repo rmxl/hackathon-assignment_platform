@@ -80,8 +80,8 @@ ipcMain.handle('load-debug-assignment', async (event, filePath) => {
   try {
     const rawData = fs.readFileSync(filePath, 'utf-8');
     const assignment = parseAssignmentJSON(rawData);
-    const saveResult = await saveAssignment(assignment);
-    return { success: true, data: assignment, id: saveResult.id };
+    // Don't save immediately, just load into UI
+    return { success: true, data: assignment };
   } catch (error) {
     console.error('Debug Load Error:', error);
     return { success: false, error: error.message };

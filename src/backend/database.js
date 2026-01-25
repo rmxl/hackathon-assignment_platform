@@ -55,7 +55,7 @@ function saveAssignment(assignmentData) {
                         console.log(`⚠️  No deadline in update, setting default: ${deadline}`);
                     }
                 }
-                
+
                 // Update existing assignment
                 assignments[index] = {
                     ...assignments[index],
