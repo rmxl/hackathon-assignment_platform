@@ -8,7 +8,7 @@
 
 ---
 
-## 🚨 The Problem
+##  The Problem
 
 The rise of Large Language Models (LLMs) has created a new generation of **"vibecoders"** — students who successfully complete coding assignments and secure grades without truly understanding the underlying mechanics.
 
@@ -33,7 +33,7 @@ Students finish complex assignments in courses like:
 
 ---
 
-## 💡 The Solution
+##  The Solution
 
 **VibeCheck** is a desktop-based interactive assignment environment that mandates **conceptual clarity before and during the coding process**.
 
@@ -51,7 +51,7 @@ While other platforms focus on detecting "cheating," **VibeCheck focuses on enfo
 
 ---
 
-## 🎯 Target Audience
+##  Target Audience
 
 ### Educators & TAs
 Who need a better way to ensure students are actually learning, not just submitting code.
@@ -70,7 +70,7 @@ Who want to build deep understanding rather than just "finishing" homework.
 
 ---
 
-## 🛠️ Tech Stack
+##  Tech Stack
 
 ### Core Framework
 - **Electron 31.0.0** - Desktop application framework
@@ -96,9 +96,9 @@ Who want to build deep understanding rather than just "finishing" homework.
 
 ---
 
-## ✨ Key Features
+##  Key Features
 
-### 🎓 For Professors
+###  For Professors
 
 #### 1. **PDF Assignment Parser**
 - Upload assignment PDFs and automatically break them into logical stages
@@ -135,7 +135,7 @@ Who want to build deep understanding rather than just "finishing" homework.
   - No text selection
   - Pause allowance
 
-### 👨‍🎓 For Students
+### For Students
 
 #### 5. **Stage-Gated Workspace**
 - Visual progress tracking across stages
@@ -172,9 +172,9 @@ Who want to build deep understanding rather than just "finishing" homework.
 - View all graded assignments
 - Detailed feedback from TAs
 - Assignment status tracking:
-  - ✅ Graded
-  - ⏳ Awaiting Grade
-  - ⏰ Incomplete
+  -  Graded
+  -  Awaiting Grade
+  -  Incomplete
 
 #### 10. **Submission System**
 - Multi-stage submission tracking
@@ -207,7 +207,7 @@ Who want to build deep understanding rather than just "finishing" homework.
 
 ---
 
-## 📁 Project Structure
+##  Project Structure
 
 ```
 hackiiit-2026-anchor/
@@ -242,7 +242,7 @@ hackiiit-2026-anchor/
 
 ---
 
-## 🚀 Getting Started
+##  Getting Started
 
 ### Prerequisites
 - **Node.js** (v16 or higher)
@@ -279,7 +279,7 @@ hackiiit-2026-anchor/
 
 ---
 
-## 📖 Usage Guide
+## Usage Guide
 
 ### For Professors
 
@@ -316,48 +316,8 @@ hackiiit-2026-anchor/
    - Navigate to "My Grades" tab
    - Check feedback and scores
 
----
 
-## 🎯 Core Workflow
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│  1. Faculty Upload                                          │
-│     └─> Professor uploads assignment PDF                   │
-└─────────────────────────────────────────────────────────────┘
-                          ↓
-┌─────────────────────────────────────────────────────────────┐
-│  2. Deconstruction (AI-Powered)                            │
-│     └─> System breaks assignment into stages/substages     │
-│     └─> Classifies question types                          │
-│     └─> Extracts code templates                            │
-└─────────────────────────────────────────────────────────────┘
-                          ↓
-┌─────────────────────────────────────────────────────────────┐
-│  3. Conceptual Gate                                         │
-│     └─> Student answers viva questions                     │
-│     └─> Explains design decisions                          │
-│     └─> Demonstrates understanding                         │
-└─────────────────────────────────────────────────────────────┘
-                          ↓
-┌─────────────────────────────────────────────────────────────┐
-│  4. Implementation                                          │
-│     └─> Student writes code in integrated editor           │
-│     └─> Runs and tests locally                             │
-│     └─> Submits code files                                 │
-└─────────────────────────────────────────────────────────────┘
-                          ↓
-┌─────────────────────────────────────────────────────────────┐
-│  5. Validation                                              │
-│     └─> TA reviews both concept AND code                   │
-│     └─> Grades assignment with feedback                    │
-│     └─> Stage marked "Complete" when both align            │
-└─────────────────────────────────────────────────────────────┘
-```
-
----
-
-## 🔬 Technical Highlights
+##  Technical Highlights
 
 ### Assignment Parser
 - **LLM-powered PDF parsing** using Google Gemini
@@ -375,25 +335,6 @@ hackiiit-2026-anchor/
 
 ---
 
-## 📊 Data Flow
-
-```
-Assignment Creation:
-Professor → Assignment Builder → LLM Parser → assignments_db.json
-
-Student Work:
-Student → Workspace → submissions_db.json (auto-save)
-                  → student_submissions/ (code files)
-
-Submission:
-Student → Final Submit → final_submissions_db.json
-
-Grading:
-Professor → Grading View → final_submissions_db.json (with grade)
-```
-
----
-
 ## 🤝 Contributing
 
 We welcome contributions! Please follow these steps:
@@ -406,13 +347,13 @@ We welcome contributions! Please follow these steps:
 
 ---
 
-## 📝 License
+##  License
 
 This project is licensed under the ISC License.
 
 ---
 
-## 👥 Team
+## Team
 
 Developed by Team **Anchor** for HackIIIT 2026
 | Member | Student ID |
