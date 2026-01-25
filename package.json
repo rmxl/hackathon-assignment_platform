@@ -2,10 +2,9 @@
   "name": "hackiiit_26",
   "version": "1.0.0",
   "description": "Hackathon",
-  "main": "main.js",
+  "main": "src/main.js",
   "scripts": {
     "start": "electron .",
-    "start:student": "electron ./student/main.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {

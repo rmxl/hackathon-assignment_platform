@@ -684,45 +684,60 @@ function addConsoleMessage(message, type = 'info', taskId = null) {
     consoleEl.scrollTop = consoleEl.scrollHeight;
 }
 
-function completeStage() {
+async function completeStage() {
     const stage = assignmentData.stages[currentStageIndex];
     
-    // Save all files for this stage
-    stage.tasks.forEach(task => {
-        if (task.type === 'code' || task.type === 'coding') {
-            saveTaskFile(stage.id, task.id);
-        }
-    });
+    // 1. Save all work for current stage BEFORE moving
+    await saveWork();
     
+    // 2. Mark completed
     stage.status = 'completed';
     
-    // Move to next stage if available
+    // 3. Move to next stage if available
+    let isLastStage = false;
     if (currentStageIndex < assignmentData.stages.length - 1) {
         // Only update status if not already completed
         if (assignmentData.stages[currentStageIndex + 1].status !== 'completed') {
             assignmentData.stages[currentStageIndex + 1].status = 'active';
         }
         currentStageIndex++;
+    } else {
+        isLastStage = true;
     }
     
+    // 4. Save progress meta (updated index and statuses)
+    const progressData = {
+        currentStage: currentStageIndex,
+        stages: assignmentData.stages.map(s => ({ id: s.id, status: s.status })),
+        timestamp: new Date().toISOString()
+    };
+    localStorage.setItem(`assignment-${assignmentData.id}-progress`, JSON.stringify(progressData));
+
+    // 5. Reload UI
     loadStages();
     loadCurrentStage();
-    saveWork();
     
-    addConsoleMessage('Stage completed!', 'success');
+    if (isLastStage) {
+        addConsoleMessage('All stages completed! You can now submit the assignment.', 'success');
+    } else {
+        addConsoleMessage('Stage completed! Moved to next stage.', 'success');
+    }
 }
 
 // ============================================================================
 // SAVE & SUBMISSION
 // ============================================================================
 
-function saveWork() {
+async function saveWork(isManual = false) {
     console.log('Saving work...');
-    // Save all editor contents
+    // Save all contents for current stage
     const stage = assignmentData.stages[currentStageIndex];
     if (!stage) return;
     
-    stage.tasks.forEach(task => {
+    const stageAnswers = [];
+
+    // Iterate all tasks in the current stage
+    for (const task of stage.tasks) {
         if (task.type === 'code' || task.type === 'coding') {
             const editorData = editorManager.getEditor(task.id, stage.id);
             if (editorData && editorData.editor) {
@@ -733,20 +748,33 @@ function saveWork() {
                 // Save locally
                 fileManager.saveFile(stage.id, task.id, fileName, content, editorData.language);
                 
-                // Sync to backend if supported (silent autosave)
+                // Sync to backend (save student file)
                 if (ipcRenderer) {
-                    ipcRenderer.invoke('save-student-file', {
-                        studentId: getStudentId(),
-                        assignmentId: assignmentData.id,
-                        stageId: stage.id,
-                        taskId: task.id,
-                        fileName,
-                        content
-                    }).catch(console.error);
+                    try {
+                        await ipcRenderer.invoke('save-student-file', {
+                            studentId: getStudentId(),
+                            assignmentId: assignmentData.id,
+                            stageId: stage.id,
+                            taskId: task.id,
+                            fileName,
+                            content
+                        });
+                    } catch (e) {
+                        console.error('Failed to autosave file:', e);
+                    }
                 }
             }
+        } else {
+            // It is a text/quiz task
+            const textarea = document.getElementById(`task-answer-${task.id}`);
+            if (textarea) {
+                const answer = textarea.value;
+                // Save locally
+                localStorage.setItem(`assignment-${assignmentData.id}-stage-${stage.id}-task-${task.id}-answer`, answer);
+                stageAnswers.push({ taskId: task.id, answer });
+            }
         }
-    });
+    }
 
     if (fileExplorer) fileExplorer.refresh();
     
@@ -756,11 +784,31 @@ function saveWork() {
         stages: assignmentData.stages.map(s => ({ id: s.id, status: s.status })),
         timestamp: new Date().toISOString()
     };
-    
     localStorage.setItem(`assignment-${assignmentData.id}-progress`, JSON.stringify(progressData));
     
+    // Sync text answers to submission DB if any found
+    if (ipcRenderer && stageAnswers.length > 0) {
+        try {
+             await ipcRenderer.invoke('save-submission', {
+                assignmentId: assignmentData.id,
+                submission: {
+                    studentId: getStudentId(),
+                    stageId: stage.id,
+                    answers: stageAnswers,
+                    timestamp: new Date().toISOString()
+                }
+            });
+        } catch (e) {
+            console.error('Failed to sync answers:', e);
+        }
+    }
+
     console.log('Work saved successfully');
-    addConsoleMessage('Autosaved work', 'success');
+    if (isManual) {
+        addConsoleMessage('Progress saved successfully', 'success');
+    } else {
+        addConsoleMessage('Autosaved work', 'success');
+    }
 }
 
 function loadSavedProgress() {

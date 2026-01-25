@@ -17,7 +17,7 @@ function createWindow() {
   });
 
   // Load auth portal
-  mainWindow.loadFile(path.join(__dirname, 'auth', 'login.html'));
+  mainWindow.loadFile(path.join(__dirname, 'renderer', 'auth', 'login.html'));
 
   // Open DevTools in development
   // mainWindow.webContents.openDevTools();
@@ -35,7 +35,7 @@ app.whenReady().then(() => {
 
 const { ipcMain } = require('electron');
 const { runPipeline } = require('./backend/parsingPipeline');
-const { setupCodeExecutionHandlers } = require('./student/code-executor');
+const { setupCodeExecutionHandlers } = require('./backend/codeExecutor');
 
 // IPC Handlers
 const {

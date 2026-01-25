@@ -1,34 +1,38 @@
 /**
  * database.js
- * Simple local JSON database manager for assignments.
+ * Local JSON database manager for assignments.
+ * REFACTORED: Now uses centralized paths and modular structure.
  */
 const fs = require('fs');
 const path = require('path');
+const { DB_PATHS, SUBMISSIONS_DIR } = require('../config/paths');
 
-const DB_PATH = path.join(__dirname, '../assignments_db.json');
-const SUBMISSIONS_PATH = path.join(__dirname, '../submissions_db.json');
-const FINAL_SUBMISSIONS_PATH = path.join(__dirname, '../final_submissions_db.json');
-const SUBMISSIONS_DIR = path.join(__dirname, '../student_submissions');
+// Use paths from config
+const DB_PATH = DB_PATHS.ASSIGNMENTS;
+const SUBMISSIONS_PATH = DB_PATHS.SUBMISSIONS;
+const FINAL_SUBMISSIONS_PATH = DB_PATHS.FINAL_SUBMISSIONS;
 
-// Ensure DB file exists
-if (!fs.existsSync(DB_PATH)) {
-    fs.writeFileSync(DB_PATH, JSON.stringify([], null, 2));
+// Ensure DB directories and files exist
+function initializeDatabase() {
+    const dirs = [
+        path.dirname(DB_PATH),
+        SUBMISSIONS_DIR
+    ];
+
+    dirs.forEach(dir => {
+        if (!fs.existsSync(dir)) {
+            fs.mkdirSync(dir, { recursive: true });
+        }
+    });
+
+    [DB_PATH, SUBMISSIONS_PATH, FINAL_SUBMISSIONS_PATH].forEach(filePath => {
+        if (!fs.existsSync(filePath)) {
+            fs.writeFileSync(filePath, JSON.stringify([], null, 2));
+        }
+    });
 }
 
-// Ensure submissions file exists
-if (!fs.existsSync(SUBMISSIONS_PATH)) {
-    fs.writeFileSync(SUBMISSIONS_PATH, JSON.stringify([], null, 2));
-}
-
-// Ensure final submissions file exists
-if (!fs.existsSync(FINAL_SUBMISSIONS_PATH)) {
-    fs.writeFileSync(FINAL_SUBMISSIONS_PATH, JSON.stringify([], null, 2));
-}
-
-// Ensure submissions directory exists
-if (!fs.existsSync(SUBMISSIONS_DIR)) {
-    fs.mkdirSync(SUBMISSIONS_DIR, { recursive: true });
-}
+initializeDatabase();
 
 function saveAssignment(assignmentData) {
     try {
@@ -141,7 +145,7 @@ function getSubmissions(assignmentId = null, studentId = null) {
 
 /**
  * Save final submission with file structure
- * Creates a proper directory structure: student_submissions/{studentId}/{assignmentId}/stages/{stageId}/tasks/{taskId}/{files}
+ * Creates a proper directory structure: storage/submissions/{studentId}/{assignmentId}/stages/{stageId}/tasks/{taskId}/{files}
  */
 function saveFinalSubmission(finalSubmission) {
     try {
@@ -213,7 +217,7 @@ function saveFinalSubmission(finalSubmission) {
             assignmentId,
             studentId,
             submittedAt,
-            submissionPath: assignmentDir,
+            submissionPath: assignmentDir, // Stores path to storage/submissions/...
             stages: stages ? stages.map(s => ({
                 stageId: s.stageId,
                 stageTitle: s.stageTitle,
@@ -277,7 +281,7 @@ function saveStudentFile(fileData) {
         }
 
         // Create directory structure
-        // student_submissions/{studentId}/{assignmentId}/stages/{stageId}/tasks/{taskId}/
+        // storage/submissions/{studentId}/{assignmentId}/stages/{stageId}/tasks/{taskId}/
         const taskDir = path.join(
             SUBMISSIONS_DIR, 
             studentId, 
