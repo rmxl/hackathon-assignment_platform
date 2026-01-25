@@ -98,7 +98,7 @@ function transformAssignmentData(assignment) {
                 id: index + 1,
                 title: stage.name || `Stage ${index + 1}`,
                 description: '',
-                status: index === 0 ? 'active' : 'locked',
+                status: 'active', // Allow access to all stages
                 tasks: [],
                 hints: []
             };
@@ -361,6 +361,9 @@ function createTextAnswerSection(task, stageId) {
                 class="answer-textarea" 
                 placeholder="Type your answer here..."
                 rows="6"
+                oncopy="return false"
+                oncut="return false"
+                onpaste="return false"
             >${savedAnswer}</textarea>
             <button class="btn-secondary save-answer-btn" onclick="saveTaskAnswer(${stageId}, ${task.id})">
                 💾 Save Answer
@@ -470,12 +473,21 @@ function addCompleteStageButton(container) {
 // USER INTERACTIONS
 // ============================================================================
 
-function switchToStage(index) {
-    const stage = assignmentData.stages[index];
-    if (stage.status === 'locked') {
-        addConsoleMessage('This stage is locked. Complete previous stages first.', 'warning');
-        return;
+function toggleSidebar() {
+    const sidebar = document.querySelector('.stages-sidebar');
+    if (sidebar) {
+        sidebar.classList.toggle('collapsed');
+        // Force layout update for CodeMirror editors if they exist
+        setTimeout(() => {
+            if (editorManager && editorManager.activeEditor) {
+                editorManager.activeEditor.refresh();
+            }
+        }, 300); // Wait for transition to finish
     }
+}
+
+function switchToStage(index) {
+    // Allow switching to any stage regardless of status
     
     currentStageIndex = index;
     loadStages();
@@ -678,9 +690,12 @@ function completeStage() {
     
     stage.status = 'completed';
     
-    // Unlock next stage
+    // Move to next stage if available
     if (currentStageIndex < assignmentData.stages.length - 1) {
-        assignmentData.stages[currentStageIndex + 1].status = 'active';
+        // Only update status if not already completed
+        if (assignmentData.stages[currentStageIndex + 1].status !== 'completed') {
+            assignmentData.stages[currentStageIndex + 1].status = 'active';
+        }
         currentStageIndex++;
     }
     
@@ -756,7 +771,12 @@ function loadSavedProgress() {
             saved.stages.forEach(savedStage => {
                 const stage = assignmentData.stages.find(s => s.id === savedStage.id);
                 if (stage) {
-                    stage.status = savedStage.status;
+                    // Only restore completed status, otherwise keep active
+                    if (savedStage.status === 'completed') {
+                        stage.status = 'completed';
+                    } else {
+                        stage.status = 'active';
+                    }
                 }
             });
         }

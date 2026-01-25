@@ -36,6 +36,11 @@ class EditorManager {
             }
         });
 
+        // Disable copy, cut, and paste
+        editor.on('copy', (cm, e) => e.preventDefault());
+        editor.on('cut', (cm, e) => e.preventDefault());
+        editor.on('paste', (cm, e) => e.preventDefault());
+
         return editor;
     }
 
